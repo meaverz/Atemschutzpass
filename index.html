@@ -443,6 +443,7 @@ document.addEventListener('click',async ev=>{
  if(t.dataset.edit){const x=S.eins.find(e=>e.id===t.dataset.edit);if(x){fillForm(x);go('neu')}}
  if(t.dataset.copy){const x=S.eins.find(e=>e.id===t.dataset.copy);if(x){resetForm(x);go('neu')}}
  if(t.dataset.del){const x=S.eins.find(e=>e.id===t.dataset.del);if(!x)return;
+  if(!await ask(`${x.art} „${x.kw}“ vom ${fmtD(x.datum)} wirklich löschen?`,'Endgültig löschen'))return;
   await store.del('eins',x.id);undo=()=>store.put('eins',x);toast('Eintrag „'+x.kw+'“ gelöscht',true)}
  if(t.dataset.wedit){const w=wehrById(t.dataset.wedit);S.editWehr=w.id;$('wName').value=w.name;$('wFunk').value=w.funk||'';$('wFarbe').value=w.farbe;$('wSave').textContent='Änderungen speichern';$('wCancel').hidden=false;$('wName').focus()}
  if(t.dataset.wdel){const w=wehrById(t.dataset.wdel);const n=S.eins.filter(e=>e.wehr===w.id).length;
