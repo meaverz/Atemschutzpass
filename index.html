@@ -149,7 +149,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <div class="filters">
    <input id="fSearch" type="search" placeholder="Suche nach Stichwort, Ort, Name, Gerät" aria-label="Suche">
    <select id="fWehr" aria-label="Feuerwehr filtern"></select>
-   <select id="fArt" aria-label="Art filtern"><option value="">Alle Arten</option><option>Einsatz</option><option>Einsatzübung</option><option value="Belastungsübung">Belastungsübung PA</option><option>Belastungsübung CSA</option></select>
+   <select id="fArt" aria-label="Art filtern"><option value="">Alle Arten</option><option>Einsatz</option><option>Einsatzübung</option><option>Belastungsübung</option></select>
   </div>
   <div class="list" id="list"></div>
  </section>
@@ -159,7 +159,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <form id="form" novalidate>
    <div class="grid">
     <div><label for="iWehr">Feuerwehr</label><select id="iWehr" required></select><div class="help" id="wehrHelp"></div></div>
-    <div><label for="iArt">Art</label><select id="iArt"><option>Einsatz</option><option>Einsatzübung</option><option value="Belastungsübung">Belastungsübung PA</option><option>Belastungsübung CSA</option></select></div>
+    <div><label for="iArt">Art</label><select id="iArt"><option>Einsatz</option><option>Einsatzübung</option><option>Belastungsübung</option></select></div>
     <div><label for="iNr">Einsatznummer (optional)</label><input id="iNr" placeholder="z. B. 2026-0412"></div>
     <div><label for="iDatum">Datum</label><input id="iDatum" type="date" required></div>
     <div><label for="iZeit">Uhrzeit (Beginn)</label><input id="iZeit" type="time"></div>
@@ -170,7 +170,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     <div class="full"><label class="chk"><input type="checkbox" id="iTF" checked> Ich war Truppführer</label></div>
     <div><label for="iT1" id="lT1">Trupppartner 1 (optional)</label><input id="iT1" list="dlTrupp" placeholder="Name"></div>
     <div><label for="iT2">Trupppartner 2 (optional)</label><input id="iT2" list="dlTrupp" placeholder="Name"><datalist id="dlTrupp"></datalist></div>
-    <div class="full"><label for="iGeraet">Geräteart</label><select id="iGeraet" required></select><div class="help">Liste bearbeiten unter Einstellungen → Gerätearten</div></div>
+    <div class="full"><label for="iGeraet">Geräteart</label><select id="iGeraet" required></select><div class="help" id="gHint"></div></div>
     <div><label for="iP1">Anfangsdruck (bar)</label><input id="iP1" type="number" inputmode="numeric" min="0" max="350" step="5" required></div>
     <div><label for="iP2">Enddruck (bar)</label><input id="iP2" type="number" inputmode="numeric" min="0" max="350" step="5" required></div>
     <div><label for="iDauer">Einsatzzeit (Minuten)</label><input id="iDauer" type="number" inputmode="numeric" min="1" max="600" required></div>
@@ -234,7 +234,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <p class="help" id="bkInfo"></p>
   <input type="file" id="bkFile" accept=".json,application/json" hidden>
   <h3>Gerätearten</h3>
-  <p class="help" style="font-size:15px">Diese Auswahl erscheint beim Erfassen im Feld „Geräteart“. Die oberste ist die Vorauswahl für neue Einsätze, solange du noch keinen Einsatz gespeichert hast.</p>
+  <p class="help" style="font-size:15px">Diese Auswahl erscheint beim Erfassen im Feld „Geräteart“. Die oberste ist die Vorauswahl für neue Einsätze, solange du noch keinen Einsatz gespeichert hast. Enthält der Name „CSA“, zählt der Eintrag als CSA-Einsatz, sonst als PA.</p>
   <div id="gList"></div>
   <form id="gForm" class="row" style="margin-top:12px" novalidate><input id="gNew" placeholder="Neue Geräteart, z. B. PA 300 bar 6,8 l" style="flex:1 1 220px"><button class="pri" type="submit">Hinzufügen</button></form>
  </section>
@@ -249,7 +249,9 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLORS=[['#c4161c','Rot'],['#1d5fbf','Blau'],['#1f7a3a','Grün'],['#d97a00','Orange'],['#e6b800','Gelb'],['#6b3fa0','Violett'],['#3a3a3a','Grau']];
-const DEF_GERAETE=['PA Normaldruck 300 bar 6,8 l','PA Überdruck 300 bar 6,8 l','PA 2 × 6 l 300 bar','PA mit CSA (Chemikalienschutzanzug)','Regenerationsgerät (Langzeit)','Filtergerät'];
+const DEF_GERAETE=['PA 300bar Überdruck','CSA + PA 300bar Überdruck'];
+const isCSA=g=>/csa|chemikalienschutz/i.test(g||'');
+const schutz=x=>isCSA(x.geraet)?'CSA':'PA';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const nowTime=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const fmtD=s=>{if(!s)return '';const [y,m,d]=s.split('-');return d+'.'+m+'.'+y};
@@ -257,7 +259,7 @@ const parseD=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 const ls={get(k,d){try{const v=localStorage.getItem('asp.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('asp.'+k,JSON.stringify(v))}catch(e){}}};
 
-const fixArt=x=>x.art==='Übung'?{...x,art:'Einsatzübung'}:x;
+const fixArt=x=>x.art==='Übung'||x.art==='Belastungsübung CSA'?{...x,art:'Einsatzübung'}:x;
 const S={wehren:[],eins:[],profil:{},editId:null,editWehr:null,mode:'lokal'};
 
 /* ---------- Speicher: Cloud (db) mit Rückfall auf dieses Gerät ---------- */
@@ -277,8 +279,7 @@ function backupHint(){const last=ls.get('lastBackup',0);$('bkInfo').textContent=
 const wehrById=id=>S.wehren.find(w=>w.id===id);
 const sorted=()=>[...S.eins].sort((a,b)=>(b.datum+(b.zeit||'')).localeCompare(a.datum+(a.zeit||'')));
 const geraete=()=>S.profil.geraete?.length?S.profil.geraete:DEF_GERAETE;
-const artL=a=>a==='Belastungsübung'?'Belastungsübung PA':a;
-const ART_COL={'Einsatz':'var(--red)','Einsatzübung':'#1d5fbf','Belastungsübung':'#6b3fa0','Belastungsübung CSA':'#0f7c86'};
+const ART_COL={'Einsatz':'var(--red)','Einsatzübung':'#1d5fbf','Belastungsübung':'#6b3fa0'};
 
 function validity(dateStr,months,label,isUntil){
  if(!dateStr)return `<span class="chip none">${label}: nicht eingetragen</span>`;
@@ -290,6 +291,7 @@ function validity(dateStr,months,label,isUntil){
 }
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 
+const lastUe=csa=>sorted().find(x=>x.art==='Einsatzübung'&&isCSA(x.geraet)===csa);
 function renderPass(){
  const lg=typeof S.profil.logo==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(S.profil.logo)?S.profil.logo:'';
  $('logoImg').hidden=!lg;$('logoSvg').style.display=lg?'none':'';if(lg)$('logoImg').src=lg;
@@ -302,7 +304,7 @@ function renderPass(){
  const bar=e.reduce((s,x)=>s+Math.max(0,x.p1-x.p2),0);
  $('sAvg').textContent=min?(bar/min).toLocaleString('de-DE',{maximumFractionDigits:1}):'–';
  const lastBel=sorted().find(x=>x.art==='Belastungsübung');
- $('checks').innerHTML=validity(S.profil.g26,0,'G 26.3',true)+validity(lastBel?.datum,12,'Belastungsübung PA',false)+validity(sorted().find(x=>x.art==='Belastungsübung CSA')?.datum,12,'Belastungsübung CSA',false)+validity(S.profil.unt,12,'Unterweisung',false);
+ $('checks').innerHTML=validity(S.profil.g26,0,'G 26.3',true)+validity(lastBel?.datum,12,'Belastungsübung',false)+validity(lastUe(false)?.datum,12,'Einsatzübung PA',false)+validity(lastUe(true)?.datum,12,'Einsatzübung CSA',false)+validity(S.profil.unt,12,'Unterweisung',false);
 }
 
 function gauge(p1,p2){const a=Math.min(p1,330)/330*100,b=Math.min(p2,330)/330*100;return `<div class="gauge" title="${esc(p1)} → ${esc(p2)} bar"><u style="width:${b}%"></u><i style="left:${b}%;width:${Math.max(0,a-b)}%"></i></div>`}
@@ -319,7 +321,7 @@ function renderList(){
  if(!rows.length){$('list').innerHTML='<div class="empty">Keine Einträge für diese Auswahl.</div>';return}
  $('list').innerHTML=rows.map(x=>{const w=wehrById(x.wehr);const used=Math.max(0,x.p1-x.p2);
   return `<article class="item">
-   <div><span class="tag" style="background:${ART_COL[x.art]||'var(--red)'}">${esc(x.art==='Belastungsübung'?'Belastungsübung PA':x.art)}</span><span class="kw">${esc(x.kw)}</span>
+   <div><span class="tag" style="background:${ART_COL[x.art]||'var(--red)'}">${esc(x.art)}</span>${isCSA(x.geraet)?'<span class="tag" style="background:#0f7c86">CSA</span>':''}<span class="kw">${esc(x.kw)}</span>
    <div class="meta">${x.nr?'Nr. '+esc(x.nr)+' · ':''}${fmtD(x.datum)}${x.zeit?' · '+esc(x.zeit)+' Uhr':''} · ${esc(x.ort)}</div>
    <div class="meta"><span class="dot" style="display:inline-block;width:10px;height:10px;vertical-align:middle;background:${esc(w?.farbe||'#999')}"></span> ${esc(w?.name||'Feuerwehr gelöscht')}</div><div class="meta">${esc(x.geraet)}</div>${x.el||x.al?`<div class="meta">${x.el?'EL: '+esc(x.el):''}${x.el&&x.al?' · ':''}${x.al?'AL: '+esc(x.al):''}</div>`:''}${truppLine(x)?`<div class="meta">${esc(truppLine(x))}</div>`:''}</div>
    <div class="nums">${esc(x.dauer)} min<small>${esc(x.p1)} → ${esc(x.p2)} bar (−${used})</small></div>
@@ -402,7 +404,7 @@ function resetForm(tpl){
  $('iWehr').value=tpl?.wehr||last.wehr||S.wehren[0]?.id||'';
  if(!$('iWehr').value&&S.wehren[0])$('iWehr').value=S.wehren[0].id;
  $('iArt').value=tpl?.art||'Einsatz';$('iDatum').value=today();$('iZeit').value=nowTime();
- $('iNr').value='';$('iKw').value=tpl?.kw||'';$('iOrt').value=tpl?.ort||'';$('iEL').value=tpl?.el||'';$('iAL').value=tpl?.al||'';$('iTF').checked=tpl?.tf!==false;tfLabel();$('iT1').value=tpl?.t1||'';$('iT2').value=tpl?.t2||'';setGeraet(tpl?.geraet||last.geraet||geraete()[0]||'');
+ $('iNr').value='';$('iKw').value=tpl?.kw||'';$('iOrt').value=tpl?.ort||'';$('iEL').value=tpl?.el||'';$('iAL').value=tpl?.al||'';$('iTF').checked=tpl?.tf!==false;tfLabel();$('iT1').value=tpl?.t1||'';$('iT2').value=tpl?.t2||'';setGeraet(tpl?.geraet||(geraete().includes(last.geraet)?last.geraet:geraete()[0])||'');
  $('iP1').value=tpl?.p1??300;$('iP2').value='';$('iDauer').value='';$('iNotiz').value='';$('formErr').textContent='';calc();
 }
 function fillForm(x){
@@ -417,6 +419,7 @@ function calc(){
 }
 ['iP1','iP2','iDauer'].forEach(i=>$(i).addEventListener('input',calc));
 $('iTF').addEventListener('change',tfLabel);
+$('iGeraet').addEventListener('change',gHint);
 
 $('form').addEventListener('submit',async ev=>{
  ev.preventDefault();
@@ -466,8 +469,9 @@ $('logoFile').addEventListener('change',async ev=>{const f=ev.target.files[0];ev
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
   let d=c.toDataURL('image/png');if(d.length>150000)d=c.toDataURL('image/webp',.85);if(d.length>150000||!d.startsWith('data:image/webp'))d=d.length>150000?c.toDataURL('image/jpeg',.85):d;
   await store.profil({...S.profil,logo:d});toast('Logo gespeichert')}catch(e){toast('Dieses Bild konnte nicht gelesen werden.')}});
+function gHint(){const v=$('iGeraet').value;$('gHint').textContent=(v?(isCSA(v)?'Erkannt: CSA-Einsatz':'Erkannt: PA-Einsatz')+' · ':'')+'Liste bearbeiten unter Einstellungen → Gerätearten'}
 function setGeraet(v){const sel=$('iGeraet');const list=geraete();const opts=v&&!list.includes(v)?[...list,v]:list;
- sel.innerHTML=opts.map(o=>`<option value="${esc(o)}">${esc(o)}${list.includes(o)?'':' (nicht mehr in der Liste)'}</option>`).join('');sel.value=v&&opts.includes(v)?v:(list[0]||'')}
+ sel.innerHTML=opts.map(o=>`<option value="${esc(o)}">${esc(o)}${list.includes(o)?'':' (nicht mehr in der Liste)'}</option>`).join('');sel.value=v&&opts.includes(v)?v:(list[0]||'');gHint()}
 function renderGeraete(){const g=geraete();
  $('gList').innerHTML=g.map((v,i)=>`<div class="gi"><span>${esc(v)}</span><div class="row"><button class="link" data-gup="${i}" aria-label="Nach oben" ${i?'':'disabled'}>↑</button><button class="link" data-gdn="${i}" aria-label="Nach unten" ${i<g.length-1?'':'disabled'}>↓</button><button class="link" data-gdel="${i}">Löschen</button></div></div>`).join('')||'<div class="empty">Keine Gerätearten. Füge unten eine hinzu.</div>';
  setGeraet($('iGeraet').value)}
@@ -479,11 +483,11 @@ $('gList').addEventListener('click',ev=>{const t=ev.target.closest('button');if(
  if(t.dataset.gdel){const i=+t.dataset.gdel;const old=[...g];g.splice(i,1);store.profil({...S.profil,geraete:g}).then(()=>{undo=()=>store.profil({...S.profil,geraete:old});toast('„'+old[i]+'“ gelöscht. Bestehende Einsätze behalten sie.',true)})}});
 
 /* ---------- Export ---------- */
-const PDF_LIBS=['lib/jspdf.umd.min.js','lib/jspdf.plugin.autotable.min.js'];
+const PDF_LIBS=[['lib/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js','https://unpkg.com/jspdf@4.2.1/dist/jspdf.umd.min.js'],['lib/jspdf.plugin.autotable.min.js','https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js','https://unpkg.com/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js']];
 function csv(rows=sorted().reverse()){
- const h=['Datum','Uhrzeit','Feuerwehr','Art','Einsatznummer','Einsatzstichwort','Ort','Einsatzleiter','Abschnittsleiter','Funktion','Truppführer','Trupppartner','Geräteart','Anfangsdruck bar','Enddruck bar','Verbrauch bar','Einsatzzeit min','Bemerkung'];
+ const h=['Datum','Uhrzeit','Feuerwehr','Art','PA/CSA','Einsatznummer','Einsatzstichwort','Ort','Einsatzleiter','Abschnittsleiter','Funktion','Truppführer','Trupppartner','Geräteart','Anfangsdruck bar','Enddruck bar','Verbrauch bar','Einsatzzeit min','Bemerkung'];
  const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
- return '﻿'+[h,...rows.map(x=>[fmtD(x.datum),x.zeit,wehrById(x.wehr)?.name||'',artL(x.art),x.nr||'',x.kw,x.ort,x.el||'',x.al||'',x.tf===true?'Truppführer':x.tf===false?'Truppmann':'',x.tf===false?x.t1||'':x.tf===true?'selbst':'',(x.tf===false?[x.t2]:[x.t1,x.t2]).filter(Boolean).join(', '),x.geraet,x.p1,x.p2,x.p1-x.p2,x.dauer,x.notiz])].map(r=>r.map(q).join(';')).join('\r\n');
+ return '﻿'+[h,...rows.map(x=>[fmtD(x.datum),x.zeit,wehrById(x.wehr)?.name||'',x.art,schutz(x),x.nr||'',x.kw,x.ort,x.el||'',x.al||'',x.tf===true?'Truppführer':x.tf===false?'Truppmann':'',x.tf===false?x.t1||'':x.tf===true?'selbst':'',(x.tf===false?[x.t2]:[x.t1,x.t2]).filter(Boolean).join(', '),x.geraet,x.p1,x.p2,x.p1-x.p2,x.dauer,x.notiz])].map(r=>r.map(q).join(';')).join('\r\n');
 }
 function saveFile(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 async function shareOrSave(name,blob){const f=new File([blob],name,{type:blob.type});
@@ -491,7 +495,7 @@ async function shareOrSave(name,blob){const f=new File([blob],name,{type:blob.ty
  saveFile(name,blob);return true}
 $('btnCsv').addEventListener('click',()=>shareOrSave(xName('csv'),new Blob([csv(xRows())],{type:'text/csv'})));
 $('btnPdf').addEventListener('click',async()=>{const b=$('btnPdf');b.disabled=true;b.textContent='PDF wird erstellt …';
- try{await shareOrSave(xName('pdf'),await makePdf(xRows()))}catch(e){console.error(e);toast('PDF konnte nicht erstellt werden.')}
+ try{await shareOrSave(xName('pdf'),await makePdf(xRows()))}catch(e){console.error(e);toast(pdfErr(e))}
  b.textContent='PDF erstellen';b.disabled=false});
 $('bkSave').addEventListener('click',async()=>{const data={app:'atemschutzpass',version:1,exported:new Date().toISOString(),wehren:S.wehren,eins:S.eins,profil:S.profil};
  if(await shareOrSave('atemschutzpass-sicherung-'+today()+'.json',new Blob([JSON.stringify(data)],{type:'application/json'}))){ls.set('lastBackup',Date.now());backupHint();toast('Sicherung erstellt')}});
@@ -505,7 +509,7 @@ $('btnCopy').addEventListener('click',async()=>{try{await navigator.clipboard.wr
 
 /* ---------- Export ---------- */
 const XS={noWehr:new Set(),noArt:new Set()};
-const ARTEN=['Einsatz','Einsatzübung','Belastungsübung','Belastungsübung CSA'];
+const ARTEN=['Einsatz','Einsatzübung','Belastungsübung'];
 function xRange(){const v=$('xZeit').value,t=today(),y=+t.slice(0,4);
  if(v==='jahr')return [y+'-01-01',y+'-12-31','Jahr '+y];
  if(v==='vorjahr')return [(y-1)+'-01-01',(y-1)+'-12-31','Jahr '+(y-1)];
@@ -517,7 +521,7 @@ function renderExport(){
  const orphan=S.eins.some(x=>!wehrById(x.wehr));
  const ws=[...S.wehren.map(w=>[w.id,w.name,w.farbe]),...(orphan?[['_ohne','Ohne Feuerwehr (gelöscht)','#999']]:[])];
  $('xWehren').innerHTML=ws.map(([id,n,c])=>`<label class="chk"><input type="checkbox" data-xw="${esc(id)}" ${XS.noWehr.has(id)?'':'checked'}><span class="dot" style="width:12px;height:12px;background:${esc(c)}"></span>${esc(n)}</label>`).join('')||'<p class="help">Noch keine Feuerwehr angelegt.</p>';
- $('xArten').innerHTML=ARTEN.map(a=>`<label class="chk"><input type="checkbox" data-xa="${esc(a)}" ${XS.noArt.has(a)?'':'checked'}>${esc(a==='Belastungsübung'?'Belastungsübung PA':a)}</label>`).join('');
+ $('xArten').innerHTML=ARTEN.map(a=>`<label class="chk"><input type="checkbox" data-xa="${esc(a)}" ${XS.noArt.has(a)?'':'checked'}>${esc(a)}</label>`).join('');
  xSummary()}
 function xSummary(){const f=$('xZeit').value==='frei';$('xVonW').hidden=!f;$('xBisW').hidden=!f;
  const rows=xRows(),min=rows.reduce((s,x)=>s+(+x.dauer||0),0);
@@ -534,17 +538,19 @@ function nwText(dateStr,months,isUntil){if(!dateStr)return 'nicht eingetragen';l
  return (u<parseD(today())?'abgelaufen seit ':'gültig bis ')+fmtD(ymd(u))}
 const pdfT=v=>String(v??'').replace(/→/g,'-').replace(/[^\n\x20-\x7E\xA0-\xFF€–—‘’‚“”„•…]/g,'?');
 let libP=null;
+const pdfErr=e=>e?.message==='lib'?'PDF-Bausteine konnten nicht geladen werden. Ist der Ordner „lib“ auf GitHub hochgeladen? Sonst einmal mit Internet versuchen.':'PDF konnte nicht erstellt werden ('+(e?.message||e)+')';
 function loadPdfLib(){if(window.jspdf?.jsPDF&&libP)return libP;
  const load=src=>new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>no(new Error('lib'));document.head.appendChild(sc)});
- libP=PDF_LIBS.reduce((p,src)=>p.then(()=>load(src)),Promise.resolve()).catch(e=>{libP=null;throw e});return libP}
+ const any=alts=>alts.reduce((p,src)=>p.catch(()=>load(src)),Promise.reject());
+ libP=PDF_LIBS.reduce((p,alts)=>p.then(()=>any(alts)),Promise.resolve()).then(()=>{if(!window.jspdf?.jsPDF)throw new Error('lib')}).catch(e=>{libP=null;throw new Error('lib')});return libP}
 function logoPng(){return new Promise(ok=>{const lg=S.profil.logo;const src=lg&&/^data:image\//.test(lg)?lg:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString($('logoSvg')).replace(/display:\s*none;?/,''));
- const im=new Image();im.onload=()=>{const k=200/Math.max(im.naturalWidth||64,im.naturalHeight||76);const c=document.createElement('canvas');c.width=Math.round((im.naturalWidth||64)*k);c.height=Math.round((im.naturalHeight||76)*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok({d:c.toDataURL('image/png'),w:c.width,h:c.height})};im.onerror=()=>ok(null);im.src=src})}
+ const im=new Image();im.onload=()=>{try{const k=200/Math.max(im.naturalWidth||64,im.naturalHeight||76);const c=document.createElement('canvas');c.width=Math.round((im.naturalWidth||64)*k);c.height=Math.round((im.naturalHeight||76)*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok({d:c.toDataURL('image/png'),w:c.width,h:c.height})}catch(e){ok(null)}};im.onerror=()=>ok(null);im.src=src})}
 async function makePdf(rows){
  await loadPdfLib();
  const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
  const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=14;
  const lg=await logoPng();let x0=M;
- if(lg){const h=22,w=h*lg.w/lg.h;doc.addImage(lg.d,'PNG',M,10,w,h);x0=M+w+6}
+ if(lg){try{const h=22,w=h*lg.w/lg.h;doc.addImage(lg.d,'PNG',M,10,w,h);x0=M+w+6}catch(e){}}
  doc.setTextColor(26,20,20);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('Atemschutzpass – Nachweis',x0,18);
  doc.setFont('helvetica','normal');doc.setFontSize(11);
  doc.text(pdfT(S.profil.name||'Name nicht eingetragen'),x0,25);
@@ -553,16 +559,16 @@ async function makePdf(rows){
  doc.text(pdfT('Zeitraum: '+xRange()[2]+'   ·   Erstellt am '+fmtD(today())),x0,36);
  let y=46;
  const lastBel=sorted().find(x=>x.art==='Belastungsübung');
- const nw=[['G 26.3',nwText(S.profil.g26,0,true)],['Belastungsübung PA',nwText(lastBel?.datum,12,false)],...(S.eins.some(x=>x.art==='Belastungsübung CSA')?[['Belastungsübung CSA',nwText(sorted().find(x=>x.art==='Belastungsübung CSA')?.datum,12,false)]]:[]),['Unterweisung',nwText(S.profil.unt,12,false)]];
+ const nw=[['G 26.3',nwText(S.profil.g26,0,true)],['Belastungsübung',nwText(lastBel?.datum,12,false)],['Einsatzübung PA',nwText(lastUe(false)?.datum,12,false)],['Einsatzübung CSA',nwText(lastUe(true)?.datum,12,false)],['Unterweisung',nwText(S.profil.unt,12,false)]];
  const min=rows.reduce((s,x)=>s+(+x.dauer||0),0);
- const st=[['Einträge',rows.length],['Minuten',min.toLocaleString('de-DE')],['Einsätze',rows.filter(x=>x.art==='Einsatz').length],['Einsatzübungen',rows.filter(x=>x.art==='Einsatzübung').length],['Belastungsübungen PA',rows.filter(x=>x.art==='Belastungsübung').length],['Belastungsübungen CSA',rows.filter(x=>x.art==='Belastungsübung CSA').length],['als Truppführer',rows.filter(x=>x.tf===true).length]];
+ const st=[['Einträge',rows.length],['Minuten',min.toLocaleString('de-DE')],['Einsätze',rows.filter(x=>x.art==='Einsatz').length],['Einsatzübungen',rows.filter(x=>x.art==='Einsatzübung').length],['Belastungsübungen',rows.filter(x=>x.art==='Belastungsübung').length],['unter CSA',rows.filter(x=>isCSA(x.geraet)).length],['als Truppführer',rows.filter(x=>x.tf===true).length]];
  const colW=(W-2*M)/st.length;
  st.forEach(([l,v],i)=>{doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(196,22,28);doc.text(String(v),M+i*colW,y);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(100);doc.text(l,M+i*colW,y+5)});
  y+=13;doc.setFontSize(10);
  nw.forEach(([l,v],i)=>{const bad=v.startsWith('abgelaufen')||v.startsWith('nicht');doc.setTextColor(...(bad?[196,22,28]:[31,122,58]));doc.setFont('helvetica','bold');const nx=M+(i%2)*135,ny=y+Math.floor(i/2)*5.5;doc.text(l+': ',nx,ny);const lw=doc.getTextWidth(l+': ');doc.setFont('helvetica','normal');doc.text(v,nx+lw,ny)});
  y+=5.5*Math.ceil(nw.length/2)+1;
  const head=[['Datum','Art','Nr.','Stichwort','Ort','Feuerwehr','Geräteart','Druck bar','Min.','Funktion / Trupp','EL / AL']];
- const body=rows.map(x=>[fmtD(x.datum)+(x.zeit?'\n'+x.zeit:''),artL(x.art),x.nr||'',x.kw,x.ort,wehrById(x.wehr)?.name||'–',x.geraet,x.p1+' – '+x.p2+'\n(-'+Math.max(0,x.p1-x.p2)+')',x.dauer,truppLine(x),[x.el,x.al?'AL: '+x.al:''].filter(Boolean).join('\n')].map(pdfT));
+ const body=rows.map(x=>[fmtD(x.datum)+(x.zeit?'\n'+x.zeit:''),x.art+'\n'+schutz(x),x.nr||'',x.kw,x.ort,wehrById(x.wehr)?.name||'–',x.geraet,x.p1+' – '+x.p2+'\n(-'+Math.max(0,x.p1-x.p2)+')',x.dauer,truppLine(x),[x.el,x.al?'AL: '+x.al:''].filter(Boolean).join('\n')].map(pdfT));
  const opts={head,body,startY:y,margin:{left:M,right:M,bottom:16},theme:'grid',
   styles:{font:'helvetica',fontSize:8,cellPadding:1.6,valign:'top',lineColor:[220,214,212],lineWidth:.2,textColor:[26,20,20]},
   headStyles:{fillColor:[196,22,28],textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[247,244,243]},

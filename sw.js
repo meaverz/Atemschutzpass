@@ -1,11 +1,12 @@
 // Atemschutzpass – Offline-Speicher. Bei neuer Version VERSION erhöhen.
-const VERSION = 'asp-v9';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png',
-  './lib/jspdf.umd.min.js', './lib/jspdf.plugin.autotable.min.js'];
+const VERSION = 'asp-v11';
+const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
+const EXTRA = ['./lib/jspdf.umd.min.js', './lib/jspdf.plugin.autotable.min.js']; // PDF-Export, optional
 
 // Neue Version laden, aber erst aktivieren, wenn in der App „Jetzt laden“ getippt wird.
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE.map(u => new Request(u, {cache: 'reload'})))));
+  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE.map(u => new Request(u, {cache: 'reload'})))
+    .then(() => Promise.all(EXTRA.map(u => c.add(new Request(u, {cache: 'reload'})).catch(() => {}))))));
 });
 self.addEventListener('message', e => { if (e.data === 'skipWaiting') self.skipWaiting(); });
 self.addEventListener('activate', e => {
