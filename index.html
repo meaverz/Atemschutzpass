@@ -193,7 +193,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
  <section id="v-export" hidden>
   <h2>Export</h2>
   <div class="grid">
-   <div><label for="xZeit">Zeitraum</label><select id="xZeit"><option value="alle">Alle Einträge</option><option value="jahr">Dieses Jahr</option><option value="vorjahr">Letztes Jahr</option><option value="12m">Letzte 12 Monate</option><option value="frei">Eigener Zeitraum</option></select></div>
+   <div><label for="xZeit">Zeitraum</label><select id="xZeit"><option value="alle">Alle Einträge</option><option value="jahr">Dieses Jahr</option><option value="3m">Letzte 3 Monate</option><option value="12m">Letzte 12 Monate</option><option value="frei">Eigener Zeitraum</option></select></div>
    <div id="xVonW" hidden><label for="xVon">Von</label><input type="date" id="xVon"></div>
    <div id="xBisW" hidden><label for="xBis">Bis</label><input type="date" id="xBis"></div>
   </div>
@@ -512,7 +512,7 @@ const XS={noWehr:new Set(),noArt:new Set()};
 const ARTEN=['Einsatz','Einsatzübung','Belastungsübung'];
 function xRange(){const v=$('xZeit').value,t=today(),y=+t.slice(0,4);
  if(v==='jahr')return [y+'-01-01',y+'-12-31','Jahr '+y];
- if(v==='vorjahr')return [(y-1)+'-01-01',(y-1)+'-12-31','Jahr '+(y-1)];
+ if(v==='3m'){const d=parseD(t);d.setDate(1);d.setMonth(d.getMonth()-3);return [ymd(d),t,fmtD(ymd(d))+' bis '+fmtD(t)]}
  if(v==='12m'){const d=parseD(t);d.setFullYear(d.getFullYear()-1);d.setDate(d.getDate()+1);return [ymd(d),t,fmtD(ymd(d))+' bis '+fmtD(t)]}
  if(v==='frei'){const a=$('xVon').value,b=$('xBis').value;return [a||'0000',b||'9999',(a?fmtD(a):'Beginn')+' bis '+(b?fmtD(b):'heute')]}
  return ['0000','9999','Alle Einträge']}
