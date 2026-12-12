@@ -88,6 +88,14 @@ button.link{background:none;border:0;color:var(--red2);padding:6px 8px;min-heigh
 .gi .row{gap:0}
 .gi button:disabled{opacity:.25;cursor:default}
 .gi button.link{min-width:44px}
+.chk{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;min-height:44px;cursor:pointer}
+.chk input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--red)}
+.checks2{display:flex;flex-wrap:wrap;gap:4px 18px}
+.checks2 .chk{font-weight:500}
+.xsum{margin:22px 0 16px;padding:14px 16px;border-radius:10px;background:var(--panel);display:flex;flex-wrap:wrap;gap:8px 28px}
+.xsum b{display:block;font-family:"Barlow Condensed";font-size:30px;line-height:1}
+.xsum span{font-size:14px;color:var(--mute)}
+@media(max-width:480px){nav a{padding:14px 9px;font-size:15px}}
 .wehr{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .dot{width:18px;height:18px;border-radius:50%}
 .sums{display:grid;gap:8px;margin:10px 0 24px}
@@ -129,9 +137,11 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
  <a href="#einsaetze" data-v="einsaetze">Einsätze</a>
  <a href="#auswertung" data-v="auswertung">Auswertung</a>
  <a href="#einstellungen" data-v="einstellungen">Einstellungen</a>
+ <a href="#export" data-v="export">Export</a>
 </div></nav>
 <main class="wrap">
  <div class="note" id="status" hidden></div>
+ <div class="note inst" id="upd" hidden><span>Eine neue Version der App ist verfügbar.</span><div class="row"><button class="pri" id="updBtn">Jetzt laden</button></div></div>
  <div class="note inst" id="inst" hidden><span id="instTxt"></span><div class="row"><button class="pri" id="instBtn" hidden>App installieren</button><button class="link" id="instX">Ausblenden</button></div></div>
 
  <section id="v-einsaetze">
@@ -157,7 +167,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     <div class="full"><label for="iOrt">Ort</label><input id="iOrt" list="dlOrt" placeholder="Straße, Ort" required><datalist id="dlOrt"></datalist></div>
     <div><label for="iEL">Einsatzleiter</label><input id="iEL" list="dlEL" placeholder="Name, Funktion" required><datalist id="dlEL"></datalist></div>
     <div><label for="iAL">Abschnittsleiter (optional)</label><input id="iAL" list="dlAL" placeholder="falls eingesetzt"><datalist id="dlAL"></datalist></div>
-    <div><label for="iT1">Trupppartner 1 (optional)</label><input id="iT1" list="dlTrupp" placeholder="Name"></div>
+    <div class="full"><label class="chk"><input type="checkbox" id="iTF" checked> Ich war Truppführer</label></div>
+    <div><label for="iT1" id="lT1">Trupppartner 1 (optional)</label><input id="iT1" list="dlTrupp" placeholder="Name"></div>
     <div><label for="iT2">Trupppartner 2 (optional)</label><input id="iT2" list="dlTrupp" placeholder="Name"><datalist id="dlTrupp"></datalist></div>
     <div class="full"><label for="iGeraet">Geräteart</label><select id="iGeraet" required></select><div class="help">Liste bearbeiten unter Einstellungen → Gerätearten</div></div>
     <div><label for="iP1">Anfangsdruck (bar)</label><input id="iP1" type="number" inputmode="numeric" min="0" max="350" step="5" required></div>
@@ -177,9 +188,20 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <h3>Minuten pro Feuerwehr</h3><div class="sums" id="aWehr"></div>
   <h3>Minuten pro Geräteart</h3><div class="sums" id="aGeraet"></div>
   <h3>Minuten pro Monat</h3><div class="sums" id="aMonat"></div>
-  <h3>Export</h3>
-  <p class="help" style="font-size:15px">Alle Einträge als CSV-Tabelle, z. B. für den Atemschutzgerätewart oder Excel.</p>
-  <div class="row"><button id="btnCsv">CSV herunterladen</button><button id="btnCopy">CSV kopieren</button></div>
+ </section>
+
+ <section id="v-export" hidden>
+  <h2>Export</h2>
+  <div class="grid">
+   <div><label for="xZeit">Zeitraum</label><select id="xZeit"><option value="alle">Alle Einträge</option><option value="jahr">Dieses Jahr</option><option value="vorjahr">Letztes Jahr</option><option value="12m">Letzte 12 Monate</option><option value="frei">Eigener Zeitraum</option></select></div>
+   <div id="xVonW" hidden><label for="xVon">Von</label><input type="date" id="xVon"></div>
+   <div id="xBisW" hidden><label for="xBis">Bis</label><input type="date" id="xBis"></div>
+  </div>
+  <h3>Feuerwehren</h3><div class="checks2" id="xWehren"></div>
+  <h3>Arten</h3><div class="checks2" id="xArten"></div>
+  <div class="xsum" id="xSum"></div>
+  <div class="row"><button class="pri" id="btnPdf">PDF erstellen</button><button id="btnCsv">CSV herunterladen</button><button id="btnCopy">CSV kopieren</button></div>
+  <p class="help" style="font-size:15px">PDF: Nachweis mit deinen Daten, Fristen und den gewählten Einträgen, z. B. für Wehrführer oder Atemschutzgerätewart. CSV: Tabelle für Excel.</p>
  </section>
 
  <section id="v-einstellungen" hidden>
@@ -284,6 +306,11 @@ function renderPass(){
 
 function gauge(p1,p2){const a=Math.min(p1,330)/330*100,b=Math.min(p2,330)/330*100;return `<div class="gauge" title="${esc(p1)} → ${esc(p2)} bar"><u style="width:${b}%"></u><i style="left:${b}%;width:${Math.max(0,a-b)}%"></i></div>`}
 
+function truppLine(x){
+ const fn=x.tf===true?'Truppführer':x.tf===false?'Truppmann':'';
+ const names=x.tf===false?[x.t1?'TF: '+x.t1:'',x.t2].filter(Boolean).join(', '):[x.t1,x.t2].filter(Boolean).join(', ');
+ return [fn,names?(x.tf===false?names:'Trupp: '+names):''].filter(Boolean).join(' · ')}
+function tfLabel(){$('lT1').textContent=$('iTF').checked?'Trupppartner 1 (optional)':'Truppführer (optional)';$('iT1').placeholder=$('iTF').checked?'Name':'Name des Truppführers'}
 function renderList(){
  const q=$('fSearch').value.trim().toLowerCase(),fw=$('fWehr').value,fa=$('fArt').value;
  const rows=sorted().filter(x=>(!fw||x.wehr===fw)&&(!fa||x.art===fa)&&(!q||[x.nr,x.kw,x.ort,x.el,x.al,x.t1,x.t2,x.geraet,x.notiz].join(' ').toLowerCase().includes(q)));
@@ -293,7 +320,7 @@ function renderList(){
   return `<article class="item">
    <div><span class="tag" style="background:${ART_COL[x.art]||'var(--red)'}">${esc(x.art)}</span><span class="kw">${esc(x.kw)}</span>
    <div class="meta">${x.nr?'Nr. '+esc(x.nr)+' · ':''}${fmtD(x.datum)}${x.zeit?' · '+esc(x.zeit)+' Uhr':''} · ${esc(x.ort)}</div>
-   <div class="meta"><span class="dot" style="display:inline-block;width:10px;height:10px;vertical-align:middle;background:${esc(w?.farbe||'#999')}"></span> ${esc(w?.name||'Feuerwehr gelöscht')}</div><div class="meta">${esc(x.geraet)}</div>${x.el||x.al?`<div class="meta">${x.el?'EL: '+esc(x.el):''}${x.el&&x.al?' · ':''}${x.al?'AL: '+esc(x.al):''}</div>`:''}${x.t1||x.t2?`<div class="meta">Trupp: ${esc([x.t1,x.t2].filter(Boolean).join(', '))}</div>`:''}</div>
+   <div class="meta"><span class="dot" style="display:inline-block;width:10px;height:10px;vertical-align:middle;background:${esc(w?.farbe||'#999')}"></span> ${esc(w?.name||'Feuerwehr gelöscht')}</div><div class="meta">${esc(x.geraet)}</div>${x.el||x.al?`<div class="meta">${x.el?'EL: '+esc(x.el):''}${x.el&&x.al?' · ':''}${x.al?'AL: '+esc(x.al):''}</div>`:''}${truppLine(x)?`<div class="meta">${esc(truppLine(x))}</div>`:''}</div>
    <div class="nums">${esc(x.dauer)} min<small>${esc(x.p1)} → ${esc(x.p2)} bar (−${used})</small></div>
    <div class="bar">${gauge(+x.p1,+x.p2)}</div>
    ${x.notiz?`<div class="meta full" style="grid-column:1/-1">${esc(x.notiz)}</div>`:''}
@@ -350,11 +377,11 @@ function renderSettingsInputs(){
 function renderAll(){
  renderPass();wehrOptions($('fWehr'),true);wehrOptions($('iWehr'),false);
  $('wehrHelp').textContent=S.wehren.length?'':'Bitte zuerst in den Einstellungen eine Feuerwehr anlegen.';
- renderList();renderWehren();renderDatalists();renderAuswertung();renderSettingsInputs();
+ renderList();renderWehren();renderExport();renderDatalists();renderAuswertung();renderSettingsInputs();
 }
 
 /* ---------- Navigation ---------- */
-const VIEWS=['einsaetze','neu','auswertung','einstellungen'];
+const VIEWS=['einsaetze','neu','auswertung','einstellungen','export'];
 function show(){
  let v=location.hash.slice(1);if(!VIEWS.includes(v))v='einsaetze';
  VIEWS.forEach(x=>$('v-'+x).hidden=x!==v);
@@ -374,12 +401,12 @@ function resetForm(tpl){
  $('iWehr').value=tpl?.wehr||last.wehr||S.wehren[0]?.id||'';
  if(!$('iWehr').value&&S.wehren[0])$('iWehr').value=S.wehren[0].id;
  $('iArt').value=tpl?.art||'Einsatz';$('iDatum').value=today();$('iZeit').value=nowTime();
- $('iNr').value='';$('iKw').value=tpl?.kw||'';$('iOrt').value=tpl?.ort||'';$('iEL').value=tpl?.el||'';$('iAL').value=tpl?.al||'';$('iT1').value=tpl?.t1||'';$('iT2').value=tpl?.t2||'';setGeraet(tpl?.geraet||last.geraet||geraete()[0]||'');
+ $('iNr').value='';$('iKw').value=tpl?.kw||'';$('iOrt').value=tpl?.ort||'';$('iEL').value=tpl?.el||'';$('iAL').value=tpl?.al||'';$('iTF').checked=tpl?.tf!==false;tfLabel();$('iT1').value=tpl?.t1||'';$('iT2').value=tpl?.t2||'';setGeraet(tpl?.geraet||last.geraet||geraete()[0]||'');
  $('iP1').value=tpl?.p1??300;$('iP2').value='';$('iDauer').value='';$('iNotiz').value='';$('formErr').textContent='';calc();
 }
 function fillForm(x){
  S.editId=x.id;$('formTitle').textContent='Eintrag bearbeiten';$('btnSave').textContent='Änderungen speichern';
- $('iWehr').value=x.wehr;$('iArt').value=x.art;$('iDatum').value=x.datum;$('iZeit').value=x.zeit||'';$('iNr').value=x.nr||'';$('iKw').value=x.kw;$('iOrt').value=x.ort;$('iEL').value=x.el||'';$('iAL').value=x.al||'';$('iT1').value=x.t1||'';$('iT2').value=x.t2||'';setGeraet(x.geraet);$('iP1').value=x.p1;$('iP2').value=x.p2;$('iDauer').value=x.dauer;$('iNotiz').value=x.notiz||'';$('formErr').textContent='';calc();
+ $('iWehr').value=x.wehr;$('iArt').value=x.art;$('iDatum').value=x.datum;$('iZeit').value=x.zeit||'';$('iNr').value=x.nr||'';$('iKw').value=x.kw;$('iOrt').value=x.ort;$('iEL').value=x.el||'';$('iAL').value=x.al||'';$('iTF').checked=x.tf!==false;tfLabel();$('iT1').value=x.t1||'';$('iT2').value=x.t2||'';setGeraet(x.geraet);$('iP1').value=x.p1;$('iP2').value=x.p2;$('iDauer').value=x.dauer;$('iNotiz').value=x.notiz||'';$('formErr').textContent='';calc();
 }
 function calc(){
  const p1=+$('iP1').value,p2=$('iP2').value===''?null:+$('iP2').value,d=+$('iDauer').value;
@@ -388,10 +415,11 @@ function calc(){
  const u=p1-p2;$('calc').textContent=u<0?'Enddruck höher als Anfangsdruck':u+' bar'+(d?' · '+(u/d).toLocaleString('de-DE',{maximumFractionDigits:1})+' bar/min':'');
 }
 ['iP1','iP2','iDauer'].forEach(i=>$(i).addEventListener('input',calc));
+$('iTF').addEventListener('change',tfLabel);
 
 $('form').addEventListener('submit',async ev=>{
  ev.preventDefault();
- const x={id:S.editId||uid(),wehr:$('iWehr').value,art:$('iArt').value,datum:$('iDatum').value,zeit:$('iZeit').value,nr:$('iNr').value.trim(),kw:$('iKw').value.trim(),ort:$('iOrt').value.trim(),el:$('iEL').value.trim(),al:$('iAL').value.trim(),t1:$('iT1').value.trim(),t2:$('iT2').value.trim(),geraet:$('iGeraet').value.trim(),p1:+$('iP1').value,p2:+$('iP2').value,dauer:+$('iDauer').value,notiz:$('iNotiz').value.trim()};
+ const x={id:S.editId||uid(),wehr:$('iWehr').value,art:$('iArt').value,datum:$('iDatum').value,zeit:$('iZeit').value,nr:$('iNr').value.trim(),kw:$('iKw').value.trim(),ort:$('iOrt').value.trim(),el:$('iEL').value.trim(),al:$('iAL').value.trim(),tf:$('iTF').checked,t1:$('iT1').value.trim(),t2:$('iT2').value.trim(),geraet:$('iGeraet').value.trim(),p1:+$('iP1').value,p2:+$('iP2').value,dauer:+$('iDauer').value,notiz:$('iNotiz').value.trim()};
  const miss=[];if(!x.wehr)miss.push('Feuerwehr');if(!x.datum)miss.push('Datum');if(!x.kw)miss.push('Einsatzstichwort');if(!x.ort)miss.push('Ort');if(!x.el)miss.push('Einsatzleiter');if(!x.geraet)miss.push('Geräteart');if($('iP1').value==='')miss.push('Anfangsdruck');if($('iP2').value==='')miss.push('Enddruck');if(!x.dauer)miss.push('Einsatzzeit');
  if(miss.length){$('formErr').textContent='Bitte ausfüllen: '+miss.join(', ');return}
  if(x.p2>x.p1){$('formErr').textContent='Der Enddruck darf nicht höher als der Anfangsdruck sein.';return}
@@ -418,6 +446,7 @@ document.addEventListener('click',async ev=>{
 });
 ['fSearch','fWehr','fArt'].forEach(i=>$(i).addEventListener('input',renderList));
 $('aJahr').addEventListener('change',renderAuswertung);
+$('xZeit').addEventListener('change',xSummary);
 
 /* ---------- Einstellungen ---------- */
 $('wFarbe').innerHTML=COLORS.map(([c,n])=>`<option value="${c}">${n}</option>`).join('');
@@ -449,16 +478,20 @@ $('gList').addEventListener('click',ev=>{const t=ev.target.closest('button');if(
  if(t.dataset.gdel){const i=+t.dataset.gdel;const old=[...g];g.splice(i,1);store.profil({...S.profil,geraete:g}).then(()=>{undo=()=>store.profil({...S.profil,geraete:old});toast('„'+old[i]+'“ gelöscht. Bestehende Einsätze behalten sie.',true)})}});
 
 /* ---------- Export ---------- */
-function csv(){
- const h=['Datum','Uhrzeit','Feuerwehr','Art','Einsatznummer','Einsatzstichwort','Ort','Einsatzleiter','Abschnittsleiter','Trupppartner 1','Trupppartner 2','Geräteart','Anfangsdruck bar','Enddruck bar','Verbrauch bar','Einsatzzeit min','Bemerkung'];
+const PDF_LIBS=['lib/jspdf.umd.min.js','lib/jspdf.plugin.autotable.min.js'];
+function csv(rows=sorted().reverse()){
+ const h=['Datum','Uhrzeit','Feuerwehr','Art','Einsatznummer','Einsatzstichwort','Ort','Einsatzleiter','Abschnittsleiter','Funktion','Truppführer','Trupppartner','Geräteart','Anfangsdruck bar','Enddruck bar','Verbrauch bar','Einsatzzeit min','Bemerkung'];
  const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
- return '﻿'+[h,...sorted().reverse().map(x=>[fmtD(x.datum),x.zeit,wehrById(x.wehr)?.name||'',x.art,x.nr||'',x.kw,x.ort,x.el||'',x.al||'',x.t1||'',x.t2||'',x.geraet,x.p1,x.p2,x.p1-x.p2,x.dauer,x.notiz])].map(r=>r.map(q).join(';')).join('\r\n');
+ return '﻿'+[h,...rows.map(x=>[fmtD(x.datum),x.zeit,wehrById(x.wehr)?.name||'',x.art,x.nr||'',x.kw,x.ort,x.el||'',x.al||'',x.tf===true?'Truppführer':x.tf===false?'Truppmann':'',x.tf===false?x.t1||'':x.tf===true?'selbst':'',(x.tf===false?[x.t2]:[x.t1,x.t2]).filter(Boolean).join(', '),x.geraet,x.p1,x.p2,x.p1-x.p2,x.dauer,x.notiz])].map(r=>r.map(q).join(';')).join('\r\n');
 }
 function saveFile(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 async function shareOrSave(name,blob){const f=new File([blob],name,{type:blob.type});
  if(navigator.canShare?.({files:[f]})){try{await navigator.share({files:[f],title:name});return true}catch(e){if(e.name==='AbortError')return false}}
  saveFile(name,blob);return true}
-$('btnCsv').addEventListener('click',()=>shareOrSave('atemschutzpass-'+today()+'.csv',new Blob([csv()],{type:'text/csv'})));
+$('btnCsv').addEventListener('click',()=>shareOrSave(xName('csv'),new Blob([csv(xRows())],{type:'text/csv'})));
+$('btnPdf').addEventListener('click',async()=>{const b=$('btnPdf');b.disabled=true;b.textContent='PDF wird erstellt …';
+ try{await shareOrSave(xName('pdf'),await makePdf(xRows()))}catch(e){console.error(e);toast('PDF konnte nicht erstellt werden.')}
+ b.textContent='PDF erstellen';b.disabled=false});
 $('bkSave').addEventListener('click',async()=>{const data={app:'atemschutzpass',version:1,exported:new Date().toISOString(),wehren:S.wehren,eins:S.eins,profil:S.profil};
  if(await shareOrSave('atemschutzpass-sicherung-'+today()+'.json',new Blob([JSON.stringify(data)],{type:'application/json'}))){ls.set('lastBackup',Date.now());backupHint();toast('Sicherung erstellt')}});
 $('bkLoad').addEventListener('click',()=>$('bkFile').click());
@@ -467,7 +500,80 @@ $('bkFile').addEventListener('change',async ev=>{const f=ev.target.files[0];ev.t
   if(!await ask(`Sicherung vom ${new Date(d.exported).toLocaleDateString('de-DE')} mit ${d.eins.length} Einträgen und ${d.wehren.length} Feuerwehren laden? Die aktuellen Daten auf diesem Gerät werden ersetzt.`,'Wiederherstellen'))return;
   S.wehren=d.wehren;S.eins=d.eins.map(fixArt);S.profil=d.profil||{};ls.set('wehren',S.wehren);ls.set('eins',S.eins);ls.set('profil',S.profil);ls.set('lastBackup',Date.now());renderAll();backupHint();toast('Sicherung wiederhergestellt')}
  catch(e){toast('Diese Datei ist keine gültige Sicherung.')}});
-$('btnCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv().slice(1));toast('CSV in die Zwischenablage kopiert')}catch(e){toast('Kopieren nicht erlaubt')}});
+$('btnCopy').addEventListener('click',async()=>{try{await navigator.clipboard.writeText(csv(xRows()).slice(1));toast('CSV in die Zwischenablage kopiert')}catch(e){toast('Kopieren nicht erlaubt')}});
+
+/* ---------- Export ---------- */
+const XS={noWehr:new Set(),noArt:new Set()};
+const ARTEN=['Einsatz','Einsatzübung','Belastungsübung'];
+function xRange(){const v=$('xZeit').value,t=today(),y=+t.slice(0,4);
+ if(v==='jahr')return [y+'-01-01',y+'-12-31','Jahr '+y];
+ if(v==='vorjahr')return [(y-1)+'-01-01',(y-1)+'-12-31','Jahr '+(y-1)];
+ if(v==='12m'){const d=parseD(t);d.setFullYear(d.getFullYear()-1);d.setDate(d.getDate()+1);return [ymd(d),t,fmtD(ymd(d))+' bis '+fmtD(t)]}
+ if(v==='frei'){const a=$('xVon').value,b=$('xBis').value;return [a||'0000',b||'9999',(a?fmtD(a):'Beginn')+' bis '+(b?fmtD(b):'heute')]}
+ return ['0000','9999','Alle Einträge']}
+function xRows(){const [a,b]=xRange();return sorted().reverse().filter(x=>x.datum>=a&&x.datum<=b&&!XS.noArt.has(x.art)&&!XS.noWehr.has(wehrById(x.wehr)?x.wehr:'_ohne'))}
+function renderExport(){
+ const orphan=S.eins.some(x=>!wehrById(x.wehr));
+ const ws=[...S.wehren.map(w=>[w.id,w.name,w.farbe]),...(orphan?[['_ohne','Ohne Feuerwehr (gelöscht)','#999']]:[])];
+ $('xWehren').innerHTML=ws.map(([id,n,c])=>`<label class="chk"><input type="checkbox" data-xw="${esc(id)}" ${XS.noWehr.has(id)?'':'checked'}><span class="dot" style="width:12px;height:12px;background:${esc(c)}"></span>${esc(n)}</label>`).join('')||'<p class="help">Noch keine Feuerwehr angelegt.</p>';
+ $('xArten').innerHTML=ARTEN.map(a=>`<label class="chk"><input type="checkbox" data-xa="${esc(a)}" ${XS.noArt.has(a)?'':'checked'}>${esc(a)}</label>`).join('');
+ xSummary()}
+function xSummary(){const f=$('xZeit').value==='frei';$('xVonW').hidden=!f;$('xBisW').hidden=!f;
+ const rows=xRows(),min=rows.reduce((s,x)=>s+(+x.dauer||0),0);
+ $('xSum').innerHTML=[[rows.length,'Einträge'],[min.toLocaleString('de-DE'),'Minuten'],[rows.filter(x=>x.art==='Einsatz').length,'davon Einsätze'],[rows.filter(x=>x.tf===true).length,'als Truppführer']].map(([n,l])=>`<div><b>${n}</b><span>${l}</span></div>`).join('');
+ ['btnPdf','btnCsv','btnCopy'].forEach(i=>$(i).disabled=!rows.length)}
+$('v-export').addEventListener('change',ev=>{const t=ev.target;
+ if(t.dataset.xw)t.checked?XS.noWehr.delete(t.dataset.xw):XS.noWehr.add(t.dataset.xw);
+ if(t.dataset.xa)t.checked?XS.noArt.delete(t.dataset.xa):XS.noArt.add(t.dataset.xa);
+ xSummary()});
+$('xVon').addEventListener('input',xSummary);$('xBis').addEventListener('input',xSummary);
+const xName=ext=>'atemschutzpass-'+($('xZeit').value==='alle'?'alle':xRange()[2].replace(/[^0-9A-Za-z]+/g,'-').replace(/^-|-$/g,''))+'.'+ext;
+
+function nwText(dateStr,months,isUntil){if(!dateStr)return 'nicht eingetragen';let u=parseD(dateStr);if(!isUntil){u=new Date(u);u.setMonth(u.getMonth()+months)}
+ return (u<parseD(today())?'abgelaufen seit ':'gültig bis ')+fmtD(ymd(u))}
+const pdfT=v=>String(v??'').replace(/→/g,'-').replace(/[^\n\x20-\x7E\xA0-\xFF€–—‘’‚“”„•…]/g,'?');
+let libP=null;
+function loadPdfLib(){if(window.jspdf?.jsPDF&&libP)return libP;
+ const load=src=>new Promise((ok,no)=>{const sc=document.createElement('script');sc.src=src;sc.onload=ok;sc.onerror=()=>no(new Error('lib'));document.head.appendChild(sc)});
+ libP=PDF_LIBS.reduce((p,src)=>p.then(()=>load(src)),Promise.resolve()).catch(e=>{libP=null;throw e});return libP}
+function logoPng(){return new Promise(ok=>{const lg=S.profil.logo;const src=lg&&/^data:image\//.test(lg)?lg:'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString($('logoSvg')).replace(/display:\s*none;?/,''));
+ const im=new Image();im.onload=()=>{const k=200/Math.max(im.naturalWidth||64,im.naturalHeight||76);const c=document.createElement('canvas');c.width=Math.round((im.naturalWidth||64)*k);c.height=Math.round((im.naturalHeight||76)*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);ok({d:c.toDataURL('image/png'),w:c.width,h:c.height})};im.onerror=()=>ok(null);im.src=src})}
+async function makePdf(rows){
+ await loadPdfLib();
+ const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+ const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),M=14;
+ const lg=await logoPng();let x0=M;
+ if(lg){const h=22,w=h*lg.w/lg.h;doc.addImage(lg.d,'PNG',M,10,w,h);x0=M+w+6}
+ doc.setTextColor(26,20,20);doc.setFont('helvetica','bold');doc.setFontSize(20);doc.text('Atemschutzpass – Nachweis',x0,18);
+ doc.setFont('helvetica','normal');doc.setFontSize(11);
+ doc.text(pdfT(S.profil.name||'Name nicht eingetragen'),x0,25);
+ const wn=[...new Set(rows.map(x=>wehrById(x.wehr)?.name||'Ohne Feuerwehr'))];
+ doc.setTextColor(100);doc.text(pdfT('Feuerwehr: '+(wn.join(', ')||'–')),x0,30.5,{maxWidth:W-x0-M});
+ doc.text(pdfT('Zeitraum: '+xRange()[2]+'   ·   Erstellt am '+fmtD(today())),x0,36);
+ let y=46;
+ const lastBel=sorted().find(x=>x.art==='Belastungsübung');
+ const nw=[['G 26.3',nwText(S.profil.g26,0,true)],['Belastungsübung',nwText(lastBel?.datum,12,false)],['Unterweisung',nwText(S.profil.unt,12,false)]];
+ const min=rows.reduce((s,x)=>s+(+x.dauer||0),0);
+ const st=[['Einträge',rows.length],['Minuten',min.toLocaleString('de-DE')],['Einsätze',rows.filter(x=>x.art==='Einsatz').length],['Einsatzübungen',rows.filter(x=>x.art==='Einsatzübung').length],['Belastungsübungen',rows.filter(x=>x.art==='Belastungsübung').length],['als Truppführer',rows.filter(x=>x.tf===true).length]];
+ const colW=(W-2*M)/st.length;
+ st.forEach(([l,v],i)=>{doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(196,22,28);doc.text(String(v),M+i*colW,y);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(100);doc.text(l,M+i*colW,y+5)});
+ y+=13;doc.setFontSize(10);
+ nw.forEach(([l,v],i)=>{const bad=v.startsWith('abgelaufen')||v.startsWith('nicht');doc.setTextColor(...(bad?[196,22,28]:[31,122,58]));doc.setFont('helvetica','bold');doc.text(l+': ',M+i*90,y);const lw=doc.getTextWidth(l+': ');doc.setFont('helvetica','normal');doc.text(v,M+i*90+lw,y)});
+ y+=6;
+ const head=[['Datum','Art','Nr.','Stichwort','Ort','Feuerwehr','Geräteart','Druck bar','Min.','Funktion / Trupp','EL / AL']];
+ const body=rows.map(x=>[fmtD(x.datum)+(x.zeit?'\n'+x.zeit:''),x.art,x.nr||'',x.kw,x.ort,wehrById(x.wehr)?.name||'–',x.geraet,x.p1+' – '+x.p2+'\n(-'+Math.max(0,x.p1-x.p2)+')',x.dauer,truppLine(x),[x.el,x.al?'AL: '+x.al:''].filter(Boolean).join('\n')].map(pdfT));
+ const opts={head,body,startY:y,margin:{left:M,right:M,bottom:16},theme:'grid',
+  styles:{font:'helvetica',fontSize:8,cellPadding:1.6,valign:'top',lineColor:[220,214,212],lineWidth:.2,textColor:[26,20,20]},
+  headStyles:{fillColor:[196,22,28],textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[247,244,243]},
+  columnStyles:{0:{cellWidth:19},1:{cellWidth:27},2:{cellWidth:16},7:{cellWidth:18},8:{cellWidth:11,halign:'right'}}};
+ if(typeof doc.autoTable==='function')doc.autoTable(opts);else (window.jspdf_autotable?.autoTable||window.jspdf_autotable?.default)(doc,opts);
+ let fy=(doc.lastAutoTable?.finalY||y)+16;
+ if(fy>H-26){doc.addPage();fy=30}
+ doc.setDrawColor(120);doc.setTextColor(100);doc.setFontSize(9);
+ [[M,'Ort, Datum'],[M+95,'Unterschrift Wehrführer / Atemschutzgerätewart']].forEach(([x,l])=>{doc.line(x,fy,x+80,fy);doc.text(l,x,fy+4.5)});
+ const n=doc.getNumberOfPages();
+ for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(130);doc.text(pdfT('Atemschutzpass · '+(S.profil.name||'')+' · erstellt '+fmtD(today())),M,H-8);doc.text('Seite '+i+' von '+n,W-M,H-8,{align:'right'})}
+ return doc.output('blob')}
 
 /* ---------- Toast & Dialog ---------- */
 let tt;
@@ -494,7 +600,17 @@ resetWehr();renderAll();show();
  else setTimeout(()=>{if(!deferred)showInst('Zum Installieren im Browser-Menü (⋮ oben rechts) „App installieren“ oder „Zum Startbildschirm hinzufügen“ wählen.')},3000);
 }
 initStore();
-if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
+if('serviceWorker' in navigator&&location.protocol==='https:'){
+ let waiting=null,reloading=false;
+ const offer=w=>{if(w&&navigator.serviceWorker.controller){waiting=w;$('upd').hidden=false}};
+ $('updBtn').addEventListener('click',()=>{$('updBtn').disabled=true;$('updBtn').textContent='Wird geladen …';waiting?.postMessage('skipWaiting')});
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloading)return;reloading=true;location.reload()});
+ navigator.serviceWorker.register('sw.js').then(reg=>{
+  offer(reg.waiting);
+  reg.addEventListener('updatefound',()=>{const w=reg.installing;w?.addEventListener('statechange',()=>{if(w.state==='installed')offer(w)})});
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{})});
+ }).catch(()=>{});
+}
 }
 </script>
 </body>
