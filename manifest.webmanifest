@@ -1,0 +1,17 @@
+{
+  "name": "Atemschutzpass",
+  "short_name": "Atemschutz",
+  "description": "Einsätze und Übungen unter Atemschutz erfassen",
+  "lang": "de",
+  "start_url": "./#einsaetze",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#ffffff",
+  "theme_color": "#c4161c",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
