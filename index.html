@@ -149,7 +149,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <div class="filters">
    <input id="fSearch" type="search" placeholder="Suche nach Stichwort, Ort, Name, Gerät" aria-label="Suche">
    <select id="fWehr" aria-label="Feuerwehr filtern"></select>
-   <select id="fArt" aria-label="Art filtern"><option value="">Alle Arten</option><option>Einsatz</option><option>Einsatzübung</option><option>Belastungsübung</option></select>
+   <select id="fArt" aria-label="Art filtern"><option value="">Alle Arten</option><option>Einsatz</option><option>Einsatzübung</option><option value="Belastungsübung">Belastungsübung PA</option><option>Belastungsübung CSA</option></select>
   </div>
   <div class="list" id="list"></div>
  </section>
@@ -159,7 +159,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <form id="form" novalidate>
    <div class="grid">
     <div><label for="iWehr">Feuerwehr</label><select id="iWehr" required></select><div class="help" id="wehrHelp"></div></div>
-    <div><label for="iArt">Art</label><select id="iArt"><option>Einsatz</option><option>Einsatzübung</option><option>Belastungsübung</option></select></div>
+    <div><label for="iArt">Art</label><select id="iArt"><option>Einsatz</option><option>Einsatzübung</option><option value="Belastungsübung">Belastungsübung PA</option><option>Belastungsübung CSA</option></select></div>
     <div><label for="iNr">Einsatznummer (optional)</label><input id="iNr" placeholder="z. B. 2026-0412"></div>
     <div><label for="iDatum">Datum</label><input id="iDatum" type="date" required></div>
     <div><label for="iZeit">Uhrzeit (Beginn)</label><input id="iZeit" type="time"></div>
@@ -277,7 +277,8 @@ function backupHint(){const last=ls.get('lastBackup',0);$('bkInfo').textContent=
 const wehrById=id=>S.wehren.find(w=>w.id===id);
 const sorted=()=>[...S.eins].sort((a,b)=>(b.datum+(b.zeit||'')).localeCompare(a.datum+(a.zeit||'')));
 const geraete=()=>S.profil.geraete?.length?S.profil.geraete:DEF_GERAETE;
-const ART_COL={'Einsatz':'var(--red)','Einsatzübung':'#1d5fbf','Belastungsübung':'#6b3fa0'};
+const artL=a=>a==='Belastungsübung'?'Belastungsübung PA':a;
+const ART_COL={'Einsatz':'var(--red)','Einsatzübung':'#1d5fbf','Belastungsübung':'#6b3fa0','Belastungsübung CSA':'#0f7c86'};
 
 function validity(dateStr,months,label,isUntil){
  if(!dateStr)return `<span class="chip none">${label}: nicht eingetragen</span>`;
@@ -301,7 +302,7 @@ function renderPass(){
  const bar=e.reduce((s,x)=>s+Math.max(0,x.p1-x.p2),0);
  $('sAvg').textContent=min?(bar/min).toLocaleString('de-DE',{maximumFractionDigits:1}):'–';
  const lastBel=sorted().find(x=>x.art==='Belastungsübung');
- $('checks').innerHTML=validity(S.profil.g26,0,'G 26.3',true)+validity(lastBel?.datum,12,'Belastungsübung',false)+validity(S.profil.unt,12,'Unterweisung',false);
+ $('checks').innerHTML=validity(S.profil.g26,0,'G 26.3',true)+validity(lastBel?.datum,12,'Belastungsübung PA',false)+validity(sorted().find(x=>x.art==='Belastungsübung CSA')?.datum,12,'Belastungsübung CSA',false)+validity(S.profil.unt,12,'Unterweisung',false);
 }
 
 function gauge(p1,p2){const a=Math.min(p1,330)/330*100,b=Math.min(p2,330)/330*100;return `<div class="gauge" title="${esc(p1)} → ${esc(p2)} bar"><u style="width:${b}%"></u><i style="left:${b}%;width:${Math.max(0,a-b)}%"></i></div>`}
@@ -318,7 +319,7 @@ function renderList(){
  if(!rows.length){$('list').innerHTML='<div class="empty">Keine Einträge für diese Auswahl.</div>';return}
  $('list').innerHTML=rows.map(x=>{const w=wehrById(x.wehr);const used=Math.max(0,x.p1-x.p2);
   return `<article class="item">
-   <div><span class="tag" style="background:${ART_COL[x.art]||'var(--red)'}">${esc(x.art)}</span><span class="kw">${esc(x.kw)}</span>
+   <div><span class="tag" style="background:${ART_COL[x.art]||'var(--red)'}">${esc(x.art==='Belastungsübung'?'Belastungsübung PA':x.art)}</span><span class="kw">${esc(x.kw)}</span>
    <div class="meta">${x.nr?'Nr. '+esc(x.nr)+' · ':''}${fmtD(x.datum)}${x.zeit?' · '+esc(x.zeit)+' Uhr':''} · ${esc(x.ort)}</div>
    <div class="meta"><span class="dot" style="display:inline-block;width:10px;height:10px;vertical-align:middle;background:${esc(w?.farbe||'#999')}"></span> ${esc(w?.name||'Feuerwehr gelöscht')}</div><div class="meta">${esc(x.geraet)}</div>${x.el||x.al?`<div class="meta">${x.el?'EL: '+esc(x.el):''}${x.el&&x.al?' · ':''}${x.al?'AL: '+esc(x.al):''}</div>`:''}${truppLine(x)?`<div class="meta">${esc(truppLine(x))}</div>`:''}</div>
    <div class="nums">${esc(x.dauer)} min<small>${esc(x.p1)} → ${esc(x.p2)} bar (−${used})</small></div>
@@ -482,7 +483,7 @@ const PDF_LIBS=['lib/jspdf.umd.min.js','lib/jspdf.plugin.autotable.min.js'];
 function csv(rows=sorted().reverse()){
  const h=['Datum','Uhrzeit','Feuerwehr','Art','Einsatznummer','Einsatzstichwort','Ort','Einsatzleiter','Abschnittsleiter','Funktion','Truppführer','Trupppartner','Geräteart','Anfangsdruck bar','Enddruck bar','Verbrauch bar','Einsatzzeit min','Bemerkung'];
  const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
- return '﻿'+[h,...rows.map(x=>[fmtD(x.datum),x.zeit,wehrById(x.wehr)?.name||'',x.art,x.nr||'',x.kw,x.ort,x.el||'',x.al||'',x.tf===true?'Truppführer':x.tf===false?'Truppmann':'',x.tf===false?x.t1||'':x.tf===true?'selbst':'',(x.tf===false?[x.t2]:[x.t1,x.t2]).filter(Boolean).join(', '),x.geraet,x.p1,x.p2,x.p1-x.p2,x.dauer,x.notiz])].map(r=>r.map(q).join(';')).join('\r\n');
+ return '﻿'+[h,...rows.map(x=>[fmtD(x.datum),x.zeit,wehrById(x.wehr)?.name||'',artL(x.art),x.nr||'',x.kw,x.ort,x.el||'',x.al||'',x.tf===true?'Truppführer':x.tf===false?'Truppmann':'',x.tf===false?x.t1||'':x.tf===true?'selbst':'',(x.tf===false?[x.t2]:[x.t1,x.t2]).filter(Boolean).join(', '),x.geraet,x.p1,x.p2,x.p1-x.p2,x.dauer,x.notiz])].map(r=>r.map(q).join(';')).join('\r\n');
 }
 function saveFile(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 async function shareOrSave(name,blob){const f=new File([blob],name,{type:blob.type});
@@ -504,7 +505,7 @@ $('btnCopy').addEventListener('click',async()=>{try{await navigator.clipboard.wr
 
 /* ---------- Export ---------- */
 const XS={noWehr:new Set(),noArt:new Set()};
-const ARTEN=['Einsatz','Einsatzübung','Belastungsübung'];
+const ARTEN=['Einsatz','Einsatzübung','Belastungsübung','Belastungsübung CSA'];
 function xRange(){const v=$('xZeit').value,t=today(),y=+t.slice(0,4);
  if(v==='jahr')return [y+'-01-01',y+'-12-31','Jahr '+y];
  if(v==='vorjahr')return [(y-1)+'-01-01',(y-1)+'-12-31','Jahr '+(y-1)];
@@ -516,7 +517,7 @@ function renderExport(){
  const orphan=S.eins.some(x=>!wehrById(x.wehr));
  const ws=[...S.wehren.map(w=>[w.id,w.name,w.farbe]),...(orphan?[['_ohne','Ohne Feuerwehr (gelöscht)','#999']]:[])];
  $('xWehren').innerHTML=ws.map(([id,n,c])=>`<label class="chk"><input type="checkbox" data-xw="${esc(id)}" ${XS.noWehr.has(id)?'':'checked'}><span class="dot" style="width:12px;height:12px;background:${esc(c)}"></span>${esc(n)}</label>`).join('')||'<p class="help">Noch keine Feuerwehr angelegt.</p>';
- $('xArten').innerHTML=ARTEN.map(a=>`<label class="chk"><input type="checkbox" data-xa="${esc(a)}" ${XS.noArt.has(a)?'':'checked'}>${esc(a)}</label>`).join('');
+ $('xArten').innerHTML=ARTEN.map(a=>`<label class="chk"><input type="checkbox" data-xa="${esc(a)}" ${XS.noArt.has(a)?'':'checked'}>${esc(a==='Belastungsübung'?'Belastungsübung PA':a)}</label>`).join('');
  xSummary()}
 function xSummary(){const f=$('xZeit').value==='frei';$('xVonW').hidden=!f;$('xBisW').hidden=!f;
  const rows=xRows(),min=rows.reduce((s,x)=>s+(+x.dauer||0),0);
@@ -552,16 +553,16 @@ async function makePdf(rows){
  doc.text(pdfT('Zeitraum: '+xRange()[2]+'   ·   Erstellt am '+fmtD(today())),x0,36);
  let y=46;
  const lastBel=sorted().find(x=>x.art==='Belastungsübung');
- const nw=[['G 26.3',nwText(S.profil.g26,0,true)],['Belastungsübung',nwText(lastBel?.datum,12,false)],['Unterweisung',nwText(S.profil.unt,12,false)]];
+ const nw=[['G 26.3',nwText(S.profil.g26,0,true)],['Belastungsübung PA',nwText(lastBel?.datum,12,false)],...(S.eins.some(x=>x.art==='Belastungsübung CSA')?[['Belastungsübung CSA',nwText(sorted().find(x=>x.art==='Belastungsübung CSA')?.datum,12,false)]]:[]),['Unterweisung',nwText(S.profil.unt,12,false)]];
  const min=rows.reduce((s,x)=>s+(+x.dauer||0),0);
- const st=[['Einträge',rows.length],['Minuten',min.toLocaleString('de-DE')],['Einsätze',rows.filter(x=>x.art==='Einsatz').length],['Einsatzübungen',rows.filter(x=>x.art==='Einsatzübung').length],['Belastungsübungen',rows.filter(x=>x.art==='Belastungsübung').length],['als Truppführer',rows.filter(x=>x.tf===true).length]];
+ const st=[['Einträge',rows.length],['Minuten',min.toLocaleString('de-DE')],['Einsätze',rows.filter(x=>x.art==='Einsatz').length],['Einsatzübungen',rows.filter(x=>x.art==='Einsatzübung').length],['Belastungsübungen PA',rows.filter(x=>x.art==='Belastungsübung').length],['Belastungsübungen CSA',rows.filter(x=>x.art==='Belastungsübung CSA').length],['als Truppführer',rows.filter(x=>x.tf===true).length]];
  const colW=(W-2*M)/st.length;
  st.forEach(([l,v],i)=>{doc.setFont('helvetica','bold');doc.setFontSize(16);doc.setTextColor(196,22,28);doc.text(String(v),M+i*colW,y);doc.setFont('helvetica','normal');doc.setFontSize(9);doc.setTextColor(100);doc.text(l,M+i*colW,y+5)});
  y+=13;doc.setFontSize(10);
- nw.forEach(([l,v],i)=>{const bad=v.startsWith('abgelaufen')||v.startsWith('nicht');doc.setTextColor(...(bad?[196,22,28]:[31,122,58]));doc.setFont('helvetica','bold');doc.text(l+': ',M+i*90,y);const lw=doc.getTextWidth(l+': ');doc.setFont('helvetica','normal');doc.text(v,M+i*90+lw,y)});
- y+=6;
+ nw.forEach(([l,v],i)=>{const bad=v.startsWith('abgelaufen')||v.startsWith('nicht');doc.setTextColor(...(bad?[196,22,28]:[31,122,58]));doc.setFont('helvetica','bold');const nx=M+(i%2)*135,ny=y+Math.floor(i/2)*5.5;doc.text(l+': ',nx,ny);const lw=doc.getTextWidth(l+': ');doc.setFont('helvetica','normal');doc.text(v,nx+lw,ny)});
+ y+=5.5*Math.ceil(nw.length/2)+1;
  const head=[['Datum','Art','Nr.','Stichwort','Ort','Feuerwehr','Geräteart','Druck bar','Min.','Funktion / Trupp','EL / AL']];
- const body=rows.map(x=>[fmtD(x.datum)+(x.zeit?'\n'+x.zeit:''),x.art,x.nr||'',x.kw,x.ort,wehrById(x.wehr)?.name||'–',x.geraet,x.p1+' – '+x.p2+'\n(-'+Math.max(0,x.p1-x.p2)+')',x.dauer,truppLine(x),[x.el,x.al?'AL: '+x.al:''].filter(Boolean).join('\n')].map(pdfT));
+ const body=rows.map(x=>[fmtD(x.datum)+(x.zeit?'\n'+x.zeit:''),artL(x.art),x.nr||'',x.kw,x.ort,wehrById(x.wehr)?.name||'–',x.geraet,x.p1+' – '+x.p2+'\n(-'+Math.max(0,x.p1-x.p2)+')',x.dauer,truppLine(x),[x.el,x.al?'AL: '+x.al:''].filter(Boolean).join('\n')].map(pdfT));
  const opts={head,body,startY:y,margin:{left:M,right:M,bottom:16},theme:'grid',
   styles:{font:'helvetica',fontSize:8,cellPadding:1.6,valign:'top',lineColor:[220,214,212],lineWidth:.2,textColor:[26,20,20]},
   headStyles:{fillColor:[196,22,28],textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[247,244,243]},
