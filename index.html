@@ -35,6 +35,9 @@ h1{font-size:clamp(34px,6vw,50px)}
 .logo{padding:0;border:0;background:none;min-height:0;border-radius:8px;align-self:start;cursor:pointer}
 .logoprev{width:72px;height:72px;object-fit:contain;border:1px solid var(--line);border-radius:8px;background:#fff}
 .passname{font-family:"Barlow Condensed";font-weight:700;font-size:26px;line-height:1.1}
+.pw{display:flex;align-items:center;gap:8px;line-height:1.5}
+.pw .dot{width:10px;height:10px;flex:none}
+.pf{opacity:.8}
 .passmeta{color:var(--mute);font-size:14px}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}
 .stat b{display:block;font-family:"Barlow Condensed";font-size:30px;line-height:1}
@@ -81,6 +84,10 @@ button.link{background:none;border:0;color:var(--red2);padding:6px 8px;min-heigh
 .item .act{grid-column:1/-1;display:flex;gap:4px;justify-content:flex-end;margin-top:-4px}
 .tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:99px;margin-right:6px;color:#fff}
 .empty{border:2px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--mute)}
+.gi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.gi .row{gap:0}
+.gi button:disabled{opacity:.25;cursor:default}
+.gi button.link{min-width:44px}
 .wehr{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
 .dot{width:18px;height:18px;border-radius:50%}
 .sums{display:grid;gap:8px;margin:10px 0 24px}
@@ -152,7 +159,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     <div><label for="iAL">Abschnittsleiter (optional)</label><input id="iAL" list="dlAL" placeholder="falls eingesetzt"><datalist id="dlAL"></datalist></div>
     <div><label for="iT1">Trupppartner 1 (optional)</label><input id="iT1" list="dlTrupp" placeholder="Name"></div>
     <div><label for="iT2">Trupppartner 2 (optional)</label><input id="iT2" list="dlTrupp" placeholder="Name"><datalist id="dlTrupp"></datalist></div>
-    <div class="full"><label for="iGeraet">Geräteart</label><input id="iGeraet" list="dlGeraet" placeholder="z. B. PA 300 bar 6,8 l" required><datalist id="dlGeraet"></datalist></div>
+    <div class="full"><label for="iGeraet">Geräteart</label><select id="iGeraet" required></select><div class="help">Liste bearbeiten unter Einstellungen → Gerätearten</div></div>
     <div><label for="iP1">Anfangsdruck (bar)</label><input id="iP1" type="number" inputmode="numeric" min="0" max="350" step="5" required></div>
     <div><label for="iP2">Enddruck (bar)</label><input id="iP2" type="number" inputmode="numeric" min="0" max="350" step="5" required></div>
     <div><label for="iDauer">Einsatzzeit (Minuten)</label><input id="iDauer" type="number" inputmode="numeric" min="1" max="600" required></div>
@@ -205,9 +212,9 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <p class="help" id="bkInfo"></p>
   <input type="file" id="bkFile" accept=".json,application/json" hidden>
   <h3>Gerätearten</h3>
-  <p class="help" style="font-size:15px">Diese Vorschläge erscheinen beim Erfassen. Eine pro Zeile.</p>
-  <textarea id="sGeraete" rows="6"></textarea>
-  <div class="row" style="margin-top:10px"><button id="btnGeraete">Gerätearten speichern</button></div>
+  <p class="help" style="font-size:15px">Diese Auswahl erscheint beim Erfassen im Feld „Geräteart“. Die oberste ist die Vorauswahl für neue Einsätze, solange du noch keinen Einsatz gespeichert hast.</p>
+  <div id="gList"></div>
+  <form id="gForm" class="row" style="margin-top:12px" novalidate><input id="gNew" placeholder="Neue Geräteart, z. B. PA 300 bar 6,8 l" style="flex:1 1 220px"><button class="pri" type="submit">Hinzufügen</button></form>
  </section>
 </main>
 
@@ -242,7 +249,7 @@ const local={
 function setStatus(t){const n=$('status');n.textContent=t;n.hidden=!t}
 function initStore(){store=local;local.start();try{navigator.storage?.persist?.()}catch(e){}backupHint()}
 function backupHint(){const last=ls.get('lastBackup',0);$('bkInfo').textContent=last?'Letzte Sicherung: '+new Date(last).toLocaleDateString('de-DE'):'Noch keine Sicherung erstellt.';
- setStatus(S.eins.length&&Date.now()-last>30*864e5?'Tipp: Deine letzte Sicherung ist über 30 Tage her. Einstellungen → Datensicherung.':'')}
+ setStatus(!S.eins.length?'':!last?'Tipp: Du hast noch keine Sicherung erstellt. Einstellungen → Datensicherung.':Date.now()-last>30*864e5?'Tipp: Deine letzte Sicherung ist über 30 Tage her. Einstellungen → Datensicherung.':'')}
 
 /* ---------- Ansicht ---------- */
 const wehrById=id=>S.wehren.find(w=>w.id===id);
@@ -265,7 +272,7 @@ function renderPass(){
  $('logoImg').hidden=!lg;$('logoSvg').style.display=lg?'none':'';if(lg)$('logoImg').src=lg;
  $('logoPrev').src=lg||'data:image/svg+xml;base64,'+btoa(new XMLSerializer().serializeToString($('logoSvg')).replace('display: none;',''));
  $('pName').textContent=S.profil.name||'Name noch nicht eingetragen';
- $('pMeta').textContent=S.wehren.length?S.wehren.map(w=>w.name+(w.funk?' ('+w.funk+')':'')).join(' · '):'Feuerwehren in den Einstellungen anlegen';
+ $('pMeta').innerHTML=S.wehren.length?S.wehren.map(w=>`<div class="pw"><span class="dot" style="background:${esc(w.farbe)}"></span>${esc(w.name)}${w.funk?' <span class="pf">('+esc(w.funk)+')</span>':''}</div>`).join(''):'Feuerwehren in den Einstellungen anlegen';
  const e=S.eins,min=e.reduce((s,x)=>s+(+x.dauer||0),0);
  $('sCount').textContent=e.length;$('sMin').textContent=min.toLocaleString('de-DE');
  $('sReal').textContent=e.filter(x=>x.art==='Einsatz').length;
@@ -286,7 +293,7 @@ function renderList(){
   return `<article class="item">
    <div><span class="tag" style="background:${ART_COL[x.art]||'var(--red)'}">${esc(x.art)}</span><span class="kw">${esc(x.kw)}</span>
    <div class="meta">${x.nr?'Nr. '+esc(x.nr)+' · ':''}${fmtD(x.datum)}${x.zeit?' · '+esc(x.zeit)+' Uhr':''} · ${esc(x.ort)}</div>
-   <div class="meta"><span class="dot" style="display:inline-block;width:10px;height:10px;vertical-align:middle;background:${esc(w?.farbe||'#999')}"></span> ${esc(w?.name||'Feuerwehr gelöscht')} · ${esc(x.geraet)}</div>${x.el||x.al?`<div class="meta">${x.el?'EL: '+esc(x.el):''}${x.el&&x.al?' · ':''}${x.al?'AL: '+esc(x.al):''}</div>`:''}${x.t1||x.t2?`<div class="meta">Trupp: ${esc([x.t1,x.t2].filter(Boolean).join(', '))}</div>`:''}</div>
+   <div class="meta"><span class="dot" style="display:inline-block;width:10px;height:10px;vertical-align:middle;background:${esc(w?.farbe||'#999')}"></span> ${esc(w?.name||'Feuerwehr gelöscht')}</div><div class="meta">${esc(x.geraet)}</div>${x.el||x.al?`<div class="meta">${x.el?'EL: '+esc(x.el):''}${x.el&&x.al?' · ':''}${x.al?'AL: '+esc(x.al):''}</div>`:''}${x.t1||x.t2?`<div class="meta">Trupp: ${esc([x.t1,x.t2].filter(Boolean).join(', '))}</div>`:''}</div>
    <div class="nums">${esc(x.dauer)} min<small>${esc(x.p1)} → ${esc(x.p2)} bar (−${used})</small></div>
    <div class="bar">${gauge(+x.p1,+x.p2)}</div>
    ${x.notiz?`<div class="meta full" style="grid-column:1/-1">${esc(x.notiz)}</div>`:''}
@@ -311,7 +318,6 @@ function renderDatalists(){
  $('dlTrupp').innerHTML=[...new Set([...uniq('t1'),...uniq('t2')])].map(v=>`<option value="${esc(v)}">`).join('');
  $('dlAL').innerHTML=uniq('al').map(v=>`<option value="${esc(v)}">`).join('');
  $('dlOrt').innerHTML=uniq('ort').map(v=>`<option value="${esc(v)}">`).join('');
- $('dlGeraet').innerHTML=[...new Set([...geraete(),...uniq('geraet')])].map(v=>`<option value="${esc(v)}">`).join('');
 }
 
 function sumRows(el,map){
@@ -338,7 +344,7 @@ function renderSettingsInputs(){
  if(f!==$('sName'))$('sName').value=S.profil.name||'';
  if(f!==$('sG26'))$('sG26').value=S.profil.g26||'';
  if(f!==$('sUnt'))$('sUnt').value=S.profil.unt||'';
- if(f!==$('sGeraete'))$('sGeraete').value=geraete().join('\n');
+ renderGeraete();
 }
 
 function renderAll(){
@@ -368,12 +374,12 @@ function resetForm(tpl){
  $('iWehr').value=tpl?.wehr||last.wehr||S.wehren[0]?.id||'';
  if(!$('iWehr').value&&S.wehren[0])$('iWehr').value=S.wehren[0].id;
  $('iArt').value=tpl?.art||'Einsatz';$('iDatum').value=today();$('iZeit').value=nowTime();
- $('iNr').value='';$('iKw').value=tpl?.kw||'';$('iOrt').value=tpl?.ort||'';$('iEL').value=tpl?.el||'';$('iAL').value=tpl?.al||'';$('iT1').value=tpl?.t1||'';$('iT2').value=tpl?.t2||'';$('iGeraet').value=tpl?.geraet||last.geraet||geraete()[0]||'';
+ $('iNr').value='';$('iKw').value=tpl?.kw||'';$('iOrt').value=tpl?.ort||'';$('iEL').value=tpl?.el||'';$('iAL').value=tpl?.al||'';$('iT1').value=tpl?.t1||'';$('iT2').value=tpl?.t2||'';setGeraet(tpl?.geraet||last.geraet||geraete()[0]||'');
  $('iP1').value=tpl?.p1??300;$('iP2').value='';$('iDauer').value='';$('iNotiz').value='';$('formErr').textContent='';calc();
 }
 function fillForm(x){
  S.editId=x.id;$('formTitle').textContent='Eintrag bearbeiten';$('btnSave').textContent='Änderungen speichern';
- $('iWehr').value=x.wehr;$('iArt').value=x.art;$('iDatum').value=x.datum;$('iZeit').value=x.zeit||'';$('iNr').value=x.nr||'';$('iKw').value=x.kw;$('iOrt').value=x.ort;$('iEL').value=x.el||'';$('iAL').value=x.al||'';$('iT1').value=x.t1||'';$('iT2').value=x.t2||'';$('iGeraet').value=x.geraet;$('iP1').value=x.p1;$('iP2').value=x.p2;$('iDauer').value=x.dauer;$('iNotiz').value=x.notiz||'';$('formErr').textContent='';calc();
+ $('iWehr').value=x.wehr;$('iArt').value=x.art;$('iDatum').value=x.datum;$('iZeit').value=x.zeit||'';$('iNr').value=x.nr||'';$('iKw').value=x.kw;$('iOrt').value=x.ort;$('iEL').value=x.el||'';$('iAL').value=x.al||'';$('iT1').value=x.t1||'';$('iT2').value=x.t2||'';setGeraet(x.geraet);$('iP1').value=x.p1;$('iP2').value=x.p2;$('iDauer').value=x.dauer;$('iNotiz').value=x.notiz||'';$('formErr').textContent='';calc();
 }
 function calc(){
  const p1=+$('iP1').value,p2=$('iP2').value===''?null:+$('iP2').value,d=+$('iDauer').value;
@@ -430,7 +436,17 @@ $('logoFile').addEventListener('change',async ev=>{const f=ev.target.files[0];ev
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
   let d=c.toDataURL('image/png');if(d.length>150000)d=c.toDataURL('image/webp',.85);if(d.length>150000||!d.startsWith('data:image/webp'))d=d.length>150000?c.toDataURL('image/jpeg',.85):d;
   await store.profil({...S.profil,logo:d});toast('Logo gespeichert')}catch(e){toast('Dieses Bild konnte nicht gelesen werden.')}});
-$('btnGeraete').addEventListener('click',()=>saveProfil({geraete:$('sGeraete').value.split('\n').map(s=>s.trim()).filter(Boolean)},'Gerätearten gespeichert'));
+function setGeraet(v){const sel=$('iGeraet');const list=geraete();const opts=v&&!list.includes(v)?[...list,v]:list;
+ sel.innerHTML=opts.map(o=>`<option value="${esc(o)}">${esc(o)}${list.includes(o)?'':' (nicht mehr in der Liste)'}</option>`).join('');sel.value=v&&opts.includes(v)?v:(list[0]||'')}
+function renderGeraete(){const g=geraete();
+ $('gList').innerHTML=g.map((v,i)=>`<div class="gi"><span>${esc(v)}</span><div class="row"><button class="link" data-gup="${i}" aria-label="Nach oben" ${i?'':'disabled'}>↑</button><button class="link" data-gdn="${i}" aria-label="Nach unten" ${i<g.length-1?'':'disabled'}>↓</button><button class="link" data-gdel="${i}">Löschen</button></div></div>`).join('')||'<div class="empty">Keine Gerätearten. Füge unten eine hinzu.</div>';
+ setGeraet($('iGeraet').value)}
+const saveG=(g,msg)=>saveProfil({geraete:g},msg);
+$('gForm').addEventListener('submit',ev=>{ev.preventDefault();const v=$('gNew').value.trim();if(!v)return;const g=geraete();if(g.includes(v)){toast('Gibt es schon');return}$('gNew').value='';saveG([...g,v],'Geräteart hinzugefügt')});
+$('gList').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;const g=[...geraete()];
+ if(t.dataset.gup){const i=+t.dataset.gup;[g[i-1],g[i]]=[g[i],g[i-1]];saveG(g,'Reihenfolge gespeichert')}
+ if(t.dataset.gdn){const i=+t.dataset.gdn;[g[i+1],g[i]]=[g[i],g[i+1]];saveG(g,'Reihenfolge gespeichert')}
+ if(t.dataset.gdel){const i=+t.dataset.gdel;const old=[...g];g.splice(i,1);store.profil({...S.profil,geraete:g}).then(()=>{undo=()=>store.profil({...S.profil,geraete:old});toast('„'+old[i]+'“ gelöscht. Bestehende Einsätze behalten sie.',true)})}});
 
 /* ---------- Export ---------- */
 function csv(){
