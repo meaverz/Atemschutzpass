@@ -321,7 +321,7 @@ function renderList(){
  if(!rows.length){$('list').innerHTML='<div class="empty">Keine Einträge für diese Auswahl.</div>';return}
  $('list').innerHTML=rows.map(x=>{const w=wehrById(x.wehr);const used=Math.max(0,x.p1-x.p2);
   return `<article class="item">
-   <div><span class="tag" style="background:${ART_COL[x.art]||'var(--red)'}">${esc(x.art)}</span>${isCSA(x.geraet)?'<span class="tag" style="background:#0f7c86">CSA</span>':''}<span class="kw">${esc(x.kw)}</span>
+   <div><span class="tag" style="background:${ART_COL[x.art]||'var(--red)'}">${esc(x.art)}</span><span class="kw">${esc(x.kw)}</span>
    <div class="meta">${x.nr?'Nr. '+esc(x.nr)+' · ':''}${fmtD(x.datum)}${x.zeit?' · '+esc(x.zeit)+' Uhr':''} · ${esc(x.ort)}</div>
    <div class="meta"><span class="dot" style="display:inline-block;width:10px;height:10px;vertical-align:middle;background:${esc(w?.farbe||'#999')}"></span> ${esc(w?.name||'Feuerwehr gelöscht')}</div><div class="meta">${esc(x.geraet)}</div>${x.el||x.al?`<div class="meta">${x.el?'EL: '+esc(x.el):''}${x.el&&x.al?' · ':''}${x.al?'AL: '+esc(x.al):''}</div>`:''}${truppLine(x)?`<div class="meta">${esc(truppLine(x))}</div>`:''}</div>
    <div class="nums">${esc(x.dauer)} min<small>${esc(x.p1)} → ${esc(x.p2)} bar (−${used})</small></div>
