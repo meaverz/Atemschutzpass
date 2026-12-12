@@ -136,8 +136,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <nav><div class="wrap" role="tablist">
  <a href="#einsaetze" data-v="einsaetze">Einsätze</a>
  <a href="#auswertung" data-v="auswertung">Auswertung</a>
- <a href="#einstellungen" data-v="einstellungen">Einstellungen</a>
  <a href="#export" data-v="export">Export</a>
+ <a href="#einstellungen" data-v="einstellungen">Einstellungen</a>
 </div></nav>
 <main class="wrap">
  <div class="note" id="status" hidden></div>
@@ -201,7 +201,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <h3>Arten</h3><div class="checks2" id="xArten"></div>
   <div class="xsum" id="xSum"></div>
   <div class="row"><button class="pri" id="btnPdf">PDF erstellen</button><button id="btnCsv">CSV herunterladen</button><button id="btnCopy">CSV kopieren</button></div>
-  <p class="help" style="font-size:15px">PDF: Nachweis mit deinen Daten, Fristen und den gewählten Einträgen, z. B. für Wehrführer oder Atemschutzgerätewart. CSV: Tabelle für Excel.</p>
+  <p class="help" style="font-size:15px">PDF: Nachweis mit deinen Daten, Fristen und den gewählten Einträgen, zum Unterschreiben und Vorzeigen. CSV: Tabelle für Excel.</p>
  </section>
 
  <section id="v-einstellungen" hidden>
@@ -577,7 +577,7 @@ async function makePdf(rows){
  let fy=(doc.lastAutoTable?.finalY||y)+16;
  if(fy>H-26){doc.addPage();fy=30}
  doc.setDrawColor(120);doc.setTextColor(100);doc.setFontSize(9);
- [[M,'Ort, Datum'],[M+95,'Unterschrift Wehrführer / Atemschutzgerätewart']].forEach(([x,l])=>{doc.line(x,fy,x+80,fy);doc.text(l,x,fy+4.5)});
+ [[M,'Ort, Datum'],[M+95,'Unterschrift Atemschutzgeräteträger/in']].forEach(([x,l])=>{doc.line(x,fy,x+80,fy);doc.text(l,x,fy+4.5)});
  const n=doc.getNumberOfPages();
  for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8);doc.setTextColor(130);doc.text(pdfT('Atemschutzpass · '+(S.profil.name||'')+' · erstellt '+fmtD(today())),M,H-8);doc.text('Seite '+i+' von '+n,W-M,H-8,{align:'right'})}
  return doc.output('blob')}
