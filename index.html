@@ -291,7 +291,7 @@ function validity(dateStr,months,label,isUntil){
 }
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 
-const lastUe=csa=>sorted().find(x=>x.art==='Einsatzübung'&&isCSA(x.geraet)===csa);
+const lastUe=csa=>sorted().find(x=>(x.art==='Einsatzübung'||x.art==='Einsatz')&&isCSA(x.geraet)===csa);
 function renderPass(){
  const lg=typeof S.profil.logo==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(S.profil.logo)?S.profil.logo:'';
  $('logoImg').hidden=!lg;$('logoSvg').style.display=lg?'none':'';if(lg)$('logoImg').src=lg;
