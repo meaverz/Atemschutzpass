@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Atemschutzpass">
+<meta name="apple-mobile-web-app-title" content="Atemschutz">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -75,7 +75,7 @@ button.link{background:none;border:0;color:var(--red2);padding:6px 8px;min-heigh
 .filters{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}
 @media(max-width:600px){.filters{grid-template-columns:minmax(0,1fr)}}
 .list{display:grid;gap:10px}
-.item{border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+.item{border:1px solid var(--line);border-left:6px solid #999;border-radius:10px;padding:12px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
 .item .kw{font-weight:700;font-size:18px}
 .item .meta{color:var(--mute);font-size:14px}
 .item .nums{text-align:right;font-family:"Barlow Condensed";font-size:22px;line-height:1.1}
@@ -320,10 +320,10 @@ function renderList(){
  if(!S.eins.length){$('list').innerHTML=S.wehren.length?'<div class="empty"><p>Noch keine Einsätze erfasst.</p><button class="pri" data-go="neu">Ersten Einsatz anlegen</button></div>':'<div class="empty"><p>Lege zuerst in den Einstellungen deine Feuerwehr an.</p><button class="pri" data-go="einstellungen">Zu den Einstellungen</button></div>';return}
  if(!rows.length){$('list').innerHTML='<div class="empty">Keine Einträge für diese Auswahl.</div>';return}
  $('list').innerHTML=rows.map(x=>{const w=wehrById(x.wehr);const used=Math.max(0,x.p1-x.p2);
-  return `<article class="item">
+  return `<article class="item" style="border-left-color:${esc(w?.farbe||'#999')}">
    <div><span class="tag" style="background:${ART_COL[x.art]||'var(--red)'}">${esc(x.art)}</span><span class="kw">${esc(x.kw)}</span>
    <div class="meta">${x.nr?'Nr. '+esc(x.nr)+' · ':''}${fmtD(x.datum)}${x.zeit?' · '+esc(x.zeit)+' Uhr':''} · ${esc(x.ort)}</div>
-   <div class="meta"><span class="dot" style="display:inline-block;width:10px;height:10px;vertical-align:middle;background:${esc(w?.farbe||'#999')}"></span> ${esc(w?.name||'Feuerwehr gelöscht')}</div><div class="meta">${esc(x.geraet)}</div>${x.el||x.al?`<div class="meta">${x.el?'EL: '+esc(x.el):''}${x.el&&x.al?' · ':''}${x.al?'AL: '+esc(x.al):''}</div>`:''}${truppLine(x)?`<div class="meta">${esc(truppLine(x))}</div>`:''}</div>
+   <div class="meta">${esc(w?.name||'Feuerwehr gelöscht')}</div><div class="meta">${esc(x.geraet)}</div>${x.el||x.al?`<div class="meta">${x.el?'EL: '+esc(x.el):''}${x.el&&x.al?' · ':''}${x.al?'AL: '+esc(x.al):''}</div>`:''}${truppLine(x)?`<div class="meta">${esc(truppLine(x))}</div>`:''}</div>
    <div class="nums">${esc(x.dauer)} min<small>${esc(x.p1)} → ${esc(x.p2)} bar (−${used})</small></div>
    <div class="bar">${gauge(+x.p1,+x.p2)}</div>
    ${x.notiz?`<div class="meta full" style="grid-column:1/-1">${esc(x.notiz)}</div>`:''}
