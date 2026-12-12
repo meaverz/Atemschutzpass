@@ -130,7 +130,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
  <section id="v-einsaetze">
   <h2>Einsätze</h2>
   <div class="filters">
-   <input id="fSearch" type="search" placeholder="Suche nach Stichwort, Ort, Leiter, Gerät" aria-label="Suche">
+   <input id="fSearch" type="search" placeholder="Suche nach Stichwort, Ort, Name, Gerät" aria-label="Suche">
    <select id="fWehr" aria-label="Feuerwehr filtern"></select>
    <select id="fArt" aria-label="Art filtern"><option value="">Alle Arten</option><option>Einsatz</option><option>Einsatzübung</option><option>Belastungsübung</option></select>
   </div>
@@ -150,6 +150,8 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     <div class="full"><label for="iOrt">Ort</label><input id="iOrt" list="dlOrt" placeholder="Straße, Ort" required><datalist id="dlOrt"></datalist></div>
     <div><label for="iEL">Einsatzleiter</label><input id="iEL" list="dlEL" placeholder="Name, Funktion" required><datalist id="dlEL"></datalist></div>
     <div><label for="iAL">Abschnittsleiter (optional)</label><input id="iAL" list="dlAL" placeholder="falls eingesetzt"><datalist id="dlAL"></datalist></div>
+    <div><label for="iT1">Trupppartner 1 (optional)</label><input id="iT1" list="dlTrupp" placeholder="Name"></div>
+    <div><label for="iT2">Trupppartner 2 (optional)</label><input id="iT2" list="dlTrupp" placeholder="Name"><datalist id="dlTrupp"></datalist></div>
     <div class="full"><label for="iGeraet">Geräteart</label><input id="iGeraet" list="dlGeraet" placeholder="z. B. PA 300 bar 6,8 l" required><datalist id="dlGeraet"></datalist></div>
     <div><label for="iP1">Anfangsdruck (bar)</label><input id="iP1" type="number" inputmode="numeric" min="0" max="350" step="5" required></div>
     <div><label for="iP2">Enddruck (bar)</label><input id="iP2" type="number" inputmode="numeric" min="0" max="350" step="5" required></div>
@@ -277,14 +279,14 @@ function gauge(p1,p2){const a=Math.min(p1,330)/330*100,b=Math.min(p2,330)/330*10
 
 function renderList(){
  const q=$('fSearch').value.trim().toLowerCase(),fw=$('fWehr').value,fa=$('fArt').value;
- const rows=sorted().filter(x=>(!fw||x.wehr===fw)&&(!fa||x.art===fa)&&(!q||[x.nr,x.kw,x.ort,x.el,x.al,x.geraet,x.notiz].join(' ').toLowerCase().includes(q)));
+ const rows=sorted().filter(x=>(!fw||x.wehr===fw)&&(!fa||x.art===fa)&&(!q||[x.nr,x.kw,x.ort,x.el,x.al,x.t1,x.t2,x.geraet,x.notiz].join(' ').toLowerCase().includes(q)));
  if(!S.eins.length){$('list').innerHTML=S.wehren.length?'<div class="empty"><p>Noch keine Einsätze erfasst.</p><button class="pri" data-go="neu">Ersten Einsatz anlegen</button></div>':'<div class="empty"><p>Lege zuerst in den Einstellungen deine Feuerwehr an.</p><button class="pri" data-go="einstellungen">Zu den Einstellungen</button></div>';return}
  if(!rows.length){$('list').innerHTML='<div class="empty">Keine Einträge für diese Auswahl.</div>';return}
  $('list').innerHTML=rows.map(x=>{const w=wehrById(x.wehr);const used=Math.max(0,x.p1-x.p2);
   return `<article class="item">
    <div><span class="tag" style="background:${ART_COL[x.art]||'var(--red)'}">${esc(x.art)}</span><span class="kw">${esc(x.kw)}</span>
    <div class="meta">${x.nr?'Nr. '+esc(x.nr)+' · ':''}${fmtD(x.datum)}${x.zeit?' · '+esc(x.zeit)+' Uhr':''} · ${esc(x.ort)}</div>
-   <div class="meta"><span class="dot" style="display:inline-block;width:10px;height:10px;vertical-align:middle;background:${esc(w?.farbe||'#999')}"></span> ${esc(w?.name||'Feuerwehr gelöscht')} · ${esc(x.geraet)}</div>${x.el||x.al?`<div class="meta">${x.el?'EL: '+esc(x.el):''}${x.el&&x.al?' · ':''}${x.al?'AL: '+esc(x.al):''}</div>`:''}</div>
+   <div class="meta"><span class="dot" style="display:inline-block;width:10px;height:10px;vertical-align:middle;background:${esc(w?.farbe||'#999')}"></span> ${esc(w?.name||'Feuerwehr gelöscht')} · ${esc(x.geraet)}</div>${x.el||x.al?`<div class="meta">${x.el?'EL: '+esc(x.el):''}${x.el&&x.al?' · ':''}${x.al?'AL: '+esc(x.al):''}</div>`:''}${x.t1||x.t2?`<div class="meta">Trupp: ${esc([x.t1,x.t2].filter(Boolean).join(', '))}</div>`:''}</div>
    <div class="nums">${esc(x.dauer)} min<small>${esc(x.p1)} → ${esc(x.p2)} bar (−${used})</small></div>
    <div class="bar">${gauge(+x.p1,+x.p2)}</div>
    ${x.notiz?`<div class="meta full" style="grid-column:1/-1">${esc(x.notiz)}</div>`:''}
@@ -306,6 +308,7 @@ function renderDatalists(){
  const uniq=k=>[...new Set(sorted().map(x=>x[k]).filter(Boolean))].slice(0,30);
  $('dlKw').innerHTML=uniq('kw').map(v=>`<option value="${esc(v)}">`).join('');
  $('dlEL').innerHTML=uniq('el').map(v=>`<option value="${esc(v)}">`).join('');
+ $('dlTrupp').innerHTML=[...new Set([...uniq('t1'),...uniq('t2')])].map(v=>`<option value="${esc(v)}">`).join('');
  $('dlAL').innerHTML=uniq('al').map(v=>`<option value="${esc(v)}">`).join('');
  $('dlOrt').innerHTML=uniq('ort').map(v=>`<option value="${esc(v)}">`).join('');
  $('dlGeraet').innerHTML=[...new Set([...geraete(),...uniq('geraet')])].map(v=>`<option value="${esc(v)}">`).join('');
@@ -365,12 +368,12 @@ function resetForm(tpl){
  $('iWehr').value=tpl?.wehr||last.wehr||S.wehren[0]?.id||'';
  if(!$('iWehr').value&&S.wehren[0])$('iWehr').value=S.wehren[0].id;
  $('iArt').value=tpl?.art||'Einsatz';$('iDatum').value=today();$('iZeit').value=nowTime();
- $('iNr').value='';$('iKw').value=tpl?.kw||'';$('iOrt').value=tpl?.ort||'';$('iEL').value=tpl?.el||'';$('iAL').value=tpl?.al||'';$('iGeraet').value=tpl?.geraet||last.geraet||geraete()[0]||'';
+ $('iNr').value='';$('iKw').value=tpl?.kw||'';$('iOrt').value=tpl?.ort||'';$('iEL').value=tpl?.el||'';$('iAL').value=tpl?.al||'';$('iT1').value=tpl?.t1||'';$('iT2').value=tpl?.t2||'';$('iGeraet').value=tpl?.geraet||last.geraet||geraete()[0]||'';
  $('iP1').value=tpl?.p1??300;$('iP2').value='';$('iDauer').value='';$('iNotiz').value='';$('formErr').textContent='';calc();
 }
 function fillForm(x){
  S.editId=x.id;$('formTitle').textContent='Eintrag bearbeiten';$('btnSave').textContent='Änderungen speichern';
- $('iWehr').value=x.wehr;$('iArt').value=x.art;$('iDatum').value=x.datum;$('iZeit').value=x.zeit||'';$('iNr').value=x.nr||'';$('iKw').value=x.kw;$('iOrt').value=x.ort;$('iEL').value=x.el||'';$('iAL').value=x.al||'';$('iGeraet').value=x.geraet;$('iP1').value=x.p1;$('iP2').value=x.p2;$('iDauer').value=x.dauer;$('iNotiz').value=x.notiz||'';$('formErr').textContent='';calc();
+ $('iWehr').value=x.wehr;$('iArt').value=x.art;$('iDatum').value=x.datum;$('iZeit').value=x.zeit||'';$('iNr').value=x.nr||'';$('iKw').value=x.kw;$('iOrt').value=x.ort;$('iEL').value=x.el||'';$('iAL').value=x.al||'';$('iT1').value=x.t1||'';$('iT2').value=x.t2||'';$('iGeraet').value=x.geraet;$('iP1').value=x.p1;$('iP2').value=x.p2;$('iDauer').value=x.dauer;$('iNotiz').value=x.notiz||'';$('formErr').textContent='';calc();
 }
 function calc(){
  const p1=+$('iP1').value,p2=$('iP2').value===''?null:+$('iP2').value,d=+$('iDauer').value;
@@ -382,7 +385,7 @@ function calc(){
 
 $('form').addEventListener('submit',async ev=>{
  ev.preventDefault();
- const x={id:S.editId||uid(),wehr:$('iWehr').value,art:$('iArt').value,datum:$('iDatum').value,zeit:$('iZeit').value,nr:$('iNr').value.trim(),kw:$('iKw').value.trim(),ort:$('iOrt').value.trim(),el:$('iEL').value.trim(),al:$('iAL').value.trim(),geraet:$('iGeraet').value.trim(),p1:+$('iP1').value,p2:+$('iP2').value,dauer:+$('iDauer').value,notiz:$('iNotiz').value.trim()};
+ const x={id:S.editId||uid(),wehr:$('iWehr').value,art:$('iArt').value,datum:$('iDatum').value,zeit:$('iZeit').value,nr:$('iNr').value.trim(),kw:$('iKw').value.trim(),ort:$('iOrt').value.trim(),el:$('iEL').value.trim(),al:$('iAL').value.trim(),t1:$('iT1').value.trim(),t2:$('iT2').value.trim(),geraet:$('iGeraet').value.trim(),p1:+$('iP1').value,p2:+$('iP2').value,dauer:+$('iDauer').value,notiz:$('iNotiz').value.trim()};
  const miss=[];if(!x.wehr)miss.push('Feuerwehr');if(!x.datum)miss.push('Datum');if(!x.kw)miss.push('Einsatzstichwort');if(!x.ort)miss.push('Ort');if(!x.el)miss.push('Einsatzleiter');if(!x.geraet)miss.push('Geräteart');if($('iP1').value==='')miss.push('Anfangsdruck');if($('iP2').value==='')miss.push('Enddruck');if(!x.dauer)miss.push('Einsatzzeit');
  if(miss.length){$('formErr').textContent='Bitte ausfüllen: '+miss.join(', ');return}
  if(x.p2>x.p1){$('formErr').textContent='Der Enddruck darf nicht höher als der Anfangsdruck sein.';return}
@@ -431,9 +434,9 @@ $('btnGeraete').addEventListener('click',()=>saveProfil({geraete:$('sGeraete').v
 
 /* ---------- Export ---------- */
 function csv(){
- const h=['Datum','Uhrzeit','Feuerwehr','Art','Einsatznummer','Einsatzstichwort','Ort','Einsatzleiter','Abschnittsleiter','Geräteart','Anfangsdruck bar','Enddruck bar','Verbrauch bar','Einsatzzeit min','Bemerkung'];
+ const h=['Datum','Uhrzeit','Feuerwehr','Art','Einsatznummer','Einsatzstichwort','Ort','Einsatzleiter','Abschnittsleiter','Trupppartner 1','Trupppartner 2','Geräteart','Anfangsdruck bar','Enddruck bar','Verbrauch bar','Einsatzzeit min','Bemerkung'];
  const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
- return '﻿'+[h,...sorted().reverse().map(x=>[fmtD(x.datum),x.zeit,wehrById(x.wehr)?.name||'',x.art,x.nr||'',x.kw,x.ort,x.el||'',x.al||'',x.geraet,x.p1,x.p2,x.p1-x.p2,x.dauer,x.notiz])].map(r=>r.map(q).join(';')).join('\r\n');
+ return '﻿'+[h,...sorted().reverse().map(x=>[fmtD(x.datum),x.zeit,wehrById(x.wehr)?.name||'',x.art,x.nr||'',x.kw,x.ort,x.el||'',x.al||'',x.t1||'',x.t2||'',x.geraet,x.p1,x.p2,x.p1-x.p2,x.dauer,x.notiz])].map(r=>r.map(q).join(';')).join('\r\n');
 }
 function saveFile(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 async function shareOrSave(name,blob){const f=new File([blob],name,{type:blob.type});
