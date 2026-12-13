@@ -40,12 +40,22 @@ Tippe danach auf **„Meine Daten speichern“**.
 Du kannst das rote Schild oben links durch ein eigenes Bild ersetzen, zum Beispiel das Wappen deiner Feuerwehr. Tipp dazu einfach auf das Logo oder nutze **„Bild auswählen“**.
 
 **Feuerwehren**
-Lege jede Feuerwehr an, in der du aktiv bist. Gib ihr einen Namen, optional deine Funktion und eine Farbe. An der Farbe erkennst du später in der Liste, zu welcher Wehr ein Einsatz gehört.
+Tippe auf **„+ Feuerwehr hinzufügen“**. Im Fenster gibst du den Namen, optional deine Funktion und eine Farbe an. Die Farbe erscheint später als Rand an jedem Einsatz dieser Wehr. Mit **Bearbeiten** änderst du eine Feuerwehr nachträglich.
 
 **Gerätearten**
-Hier stehen die Geräte, die du beim Erfassen auswählen kannst. Am Anfang sind das „PA 300bar Überdruck“ und „CSA + PA 300bar Überdruck“. Du kannst weitere hinzufügen, die Reihenfolge mit ↑ und ↓ ändern oder Einträge löschen.
+Hier stehen die Geräte, die du beim Erfassen auswählen kannst. Am Anfang sind das „PA 300bar Überdruck“ und „CSA + PA 300bar Überdruck“.
 
-> Steht **„CSA“** im Namen einer Geräteart, zählt ein Eintrag damit als **CSA-Einsatz**. Alles andere zählt als **PA**.
+Tippe auf **„+ Geräteart hinzufügen“** und wähle:
+- **Schutz**: „PA“ oder „CSA + PA“. Davon hängt ab, ob ein Eintrag für die Frist PA oder CSA zählt
+- **Nenndruck**: 200 oder 300 bar
+- **Druckart**: Überdruck oder Normaldruck
+- **Flaschen**: 1 oder 2
+- **Flaschenart**: Stahl, CFK oder Nano
+- **Nennvolumen der Flasche** in Litern, zum Beispiel 6 oder 6,8. Bei 2 Flaschen gibst du das Volumen **einer** Flasche ein. Die App berechnet daraus den Luftvorrat (zum Beispiel 6,8 l × 300 bar = 2.040 l) und zeigt bei jedem Einsatz auch den Luftverbrauch in Litern und Litern pro Minute an
+
+Aus diesen Angaben entsteht automatisch der Name, zum Beispiel „PA 300bar Überdruck CFK 6,8l“. Du kannst ihn selbst überschreiben, etwa „Mein Dräger“. Der eigene Name erscheint nur in der App. Im PDF- und CSV-Export steht immer die automatische Bezeichnung, damit jeder sieht, was getragen wurde.
+
+Mit ↑ und ↓ änderst du die Reihenfolge, mit **Bearbeiten** und **Löschen** pflegst du die Liste. Benennst du eine Geräteart um, werden deine bisherigen Einträge automatisch mit umbenannt.
 
 ---
 
@@ -65,7 +75,7 @@ In der Liste **Einsätze** unten rechts auf das rote **+** tippen.
 | Ich war Truppführer | standardmäßig angehakt. Nimmst du den Haken raus, trägst du im nächsten Feld deinen **Truppführer** ein |
 | Trupppartner | optional |
 | Geräteart | Auswahl aus deiner Liste. Darunter steht, ob es als PA oder CSA zählt |
-| Anfangs- und Enddruck | in bar. Der Verbrauch wird automatisch berechnet |
+| Anfangs- und Enddruck | in bar. Der Verbrauch wird automatisch berechnet, mit hinterlegtem Nennvolumen auch in Litern |
 | Einsatzzeit | in Minuten |
 | Bemerkung | optional |
 
@@ -74,7 +84,7 @@ Tippe dann auf **Speichern**.
 **In der Liste** kannst du jeden Eintrag:
 - **Bearbeiten**
 - **Als Vorlage** nutzen: Ein neuer Eintrag wird mit denselben Angaben vorausgefüllt, praktisch bei Übungen
-- **Löschen**: Kurz danach kannst du das mit **Rückgängig** zurücknehmen
+- **Löschen**: Du musst das Löschen erst bestätigen. Direkt danach kannst du es noch mit **Rückgängig** zurücknehmen
 
 Oben in der Liste kannst du suchen (Stichwort, Ort, Namen, Gerät) und nach Feuerwehr oder Art filtern.
 
