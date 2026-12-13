@@ -227,7 +227,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <div class="row" style="margin-top:12px"><button class="pri" id="wAdd">+ Feuerwehr hinzufügen</button></div>
 
   <h3>Gerätearten</h3>
-  <p class="help" style="font-size:15px">Diese Auswahl erscheint beim Erfassen im Feld „Geräteart“. Die oberste ist die Vorauswahl für neue Einsätze, solange du noch keinen gespeichert hast. Ist die Luftmenge eingetragen, rechnet die App den Luftverbrauch auch in Litern aus.</p>
+  <p class="help" style="font-size:15px">Diese Auswahl erscheint beim Erfassen im Feld „Geräteart“. Die oberste ist die Vorauswahl für neue Einsätze, solange du noch keinen gespeichert hast. Ist das Nennvolumen der Flasche eingetragen, rechnet die App den Luftverbrauch auch in Litern aus.</p>
   <div id="gList"></div>
   <div class="row" style="margin-top:12px"><button class="pri" id="gAdd">+ Geräteart hinzufügen</button></div>
 
@@ -254,12 +254,13 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <dialog id="dlgG"><form id="gForm" method="dialog" novalidate>
  <h3 id="gTitle" style="margin-top:0">Geräteart hinzufügen</h3>
  <div class="grid g2">
-  <div><label for="gCsa">Schutz</label><select id="gCsa"><option value="0">Nur PA</option><option value="1">CSA + PA</option></select></div>
+  <div><label for="gCsa">Schutz</label><select id="gCsa"><option value="0">PA</option><option value="1">CSA + PA</option></select></div>
   <div><label for="gDruck">Nenndruck</label><select id="gDruck"><option value="300">300 bar</option><option value="200">200 bar</option></select></div>
   <div><label for="gArt">Druckart</label><select id="gArt"><option>Überdruck</option><option>Normaldruck</option></select></div>
   <div><label for="gAnz">Flaschen</label><select id="gAnz"><option value="1">1 Flasche</option><option value="2">2 Flaschen</option></select></div>
   <div><label for="gFl">Flaschenart</label><select id="gFl"><option value="">keine Angabe</option><option>Stahl</option><option>CFK</option><option>Nano</option></select></div>
-  <div><label for="gLuft">Luftmenge bei Nenndruck</label><input id="gLuft" type="number" inputmode="numeric" min="0" max="10000" step="100" placeholder="Liter, z. B. 1800" list="dlLuft"><datalist id="dlLuft"><option value="1200"><option value="1600"><option value="1800"><option value="2000"><option value="2400"><option value="3200"></datalist></div>
+  <div><label for="gVol" id="gVolL">Nennvolumen der Flasche</label><input id="gVol" type="text" inputmode="decimal" placeholder="Liter, z. B. 6,8" list="dlVol" autocomplete="off"><datalist id="dlVol"><option value="4"><option value="6"><option value="6,8"><option value="9"></datalist></div>
+  <div class="full help" id="gVolHelp"></div>
   <div class="full"><label for="gName">Name</label><input id="gName"><div class="help" id="gNameHelp"></div></div>
  </div>
  <div class="err" id="gErr"></div>
@@ -272,13 +273,15 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLORS=[['#c4161c','Rot'],['#1d5fbf','Blau'],['#1f7a3a','Grün'],['#d97a00','Orange'],['#e6b800','Gelb'],['#6b3fa0','Violett'],['#3a3a3a','Grau']];
-const DEF_GERAETE=[{name:'PA 300bar Überdruck',csa:false,druck:300,druckart:'Überdruck',anz:1,flasche:'',luft:''},{name:'CSA + PA 300bar Überdruck',csa:true,druck:300,druckart:'Überdruck',anz:1,flasche:'',luft:''}];
-const normG=g=>typeof g==='string'?{name:g}:g;
+const DEF_GERAETE=[{name:'PA 300bar Überdruck',csa:false,druck:300,druckart:'Überdruck',anz:1,flasche:'',vol:''},{name:'CSA + PA 300bar Überdruck',csa:true,druck:300,druckart:'Überdruck',anz:1,flasche:'',vol:''}];
+const fmtL=v=>(+v).toLocaleString('de-DE',{maximumFractionDigits:1});
+const normG=g=>{if(typeof g==='string')return {name:g};if(g.vol===undefined&&+g.luft&&+g.druck){const {luft,...o}=g;return {...o,vol:Math.round(+luft/+g.druck/(+g.anz||1)*10)/10}}return g};
 const gObjs=()=>(S.profil.geraete?.length?S.profil.geraete:DEF_GERAETE).map(normG);
 const gByName=n=>gObjs().find(g=>g.name===n);
-const gAuto=o=>[o.csa?'CSA + PA':'PA',o.druck?o.druck+'bar':'',o.druckart||'',+o.anz===2?'2 Flaschen':'',o.flasche||'',o.luft?o.luft+' l':''].filter(Boolean).join(' ');
-const gInfo=o=>[o.csa===true?'CSA + PA':o.csa===false?'nur PA':'',o.druck?o.druck+' bar':'',o.druckart||'',+o.anz===2?'2 Flaschen':'',o.flasche||'',o.luft?(+o.luft).toLocaleString('de-DE')+' l Luft':''].filter(Boolean).join(' · ');
-const lPerBar=n=>{const o=gByName(n);return o&&+o.luft&&+o.druck?(+o.luft)/(+o.druck):0};
+const gAuto=o=>[o.csa?'CSA + PA':'PA',o.druck?o.druck+'bar':'',o.druckart||'',o.flasche||'',+o.vol?(+o.anz===2?'2x':'')+fmtL(o.vol)+'l':(+o.anz===2?'2 Flaschen':'')].filter(Boolean).join(' ');
+const gVorrat=o=>+o.vol&&+o.druck?+o.vol*(+o.anz||1)*(+o.druck):0;
+const gInfo=o=>[o.csa===true?'CSA + PA':o.csa===false?'PA':'',o.druck?o.druck+' bar':'',o.druckart||'',o.flasche||'',+o.vol?(+o.anz===2?'2 × ':'')+fmtL(o.vol)+' l':(+o.anz===2?'2 Flaschen':''),gVorrat(o)?gVorrat(o).toLocaleString('de-DE')+' l Luftvorrat':''].filter(Boolean).join(' · ');
+const lPerBar=n=>{const o=gByName(n);return o&&+o.vol?(+o.vol)*(+o.anz||1):0};
 const luftTxt=(n,used,min)=>{const k=lPerBar(n);if(!k||used<0)return '';const l=Math.round(used*k);return '≈ '+l.toLocaleString('de-DE')+' l'+(min?' · '+Math.round(l/min).toLocaleString('de-DE')+' l/min':'')};
 const isCSA=g=>{const o=gByName(g);return o&&typeof o.csa==='boolean'?o.csa:/csa|chemikalienschutz/i.test(g||'')};
 const schutz=x=>isCSA(x.geraet)?'CSA':'PA';
@@ -511,14 +514,17 @@ function renderGeraete(){const g=gObjs();
  setGeraet($('iGeraet').value)}
 const saveG=(g,msg)=>saveProfil({geraete:g},msg);
 let gManual=false;
-function gRead(){return {csa:$('gCsa').value==='1',druck:+$('gDruck').value,druckart:$('gArt').value,anz:+$('gAnz').value,flasche:$('gFl').value,luft:$('gLuft').value?+$('gLuft').value:''}}
-function gSync(){if(!gManual)$('gName').value=gAuto(gRead());
+function gRead(){return {csa:$('gCsa').value==='1',druck:+$('gDruck').value,druckart:$('gArt').value,anz:+$('gAnz').value,flasche:$('gFl').value,vol:gVolNum()}}
+function gVolNum(){const v=parseFloat($('gVol').value.replace(',','.'));return v>0&&v<100?Math.round(v*10)/10:''}
+function gSync(){const o=gRead(),two=+o.anz===2;if(!gManual)$('gName').value=gAuto(o);
+ $('gVolL').textContent=two?'Nennvolumen pro Flasche':'Nennvolumen der Flasche';
+ $('gVolHelp').textContent=(two?'Bei 2 Flaschen das Volumen einer einzelnen Flasche eingeben. ':'')+(gVorrat(o)?'Luftvorrat: '+(two?'2 × ':'')+fmtL(o.vol)+' l × '+o.druck+' bar = '+gVorrat(o).toLocaleString('de-DE')+' l':'Daraus berechnet die App den Luftvorrat und den Luftverbrauch in Litern.');
  $('gNameHelp').innerHTML=gManual?'Eigener Name. <button type="button" class="link" id="gAutoBtn" style="min-height:0;padding:0">Wieder automatisch</button>':'Wird aus den Angaben erzeugt. Du kannst ihn überschreiben.'}
-function openG(i){const o=i==null?{csa:false,druck:300,druckart:'Überdruck',anz:1,flasche:'',luft:''}:gObjs()[i];S.editG=i;
+function openG(i){const o=i==null?{csa:false,druck:300,druckart:'Überdruck',anz:1,flasche:'',vol:''}:gObjs()[i];S.editG=i;
  $('gTitle').textContent=i==null?'Geräteart hinzufügen':'Geräteart bearbeiten';$('gSave').textContent=i==null?'Hinzufügen':'Speichern';
- $('gCsa').value=(typeof o.csa==='boolean'?o.csa:isCSA(o.name))?'1':'0';$('gDruck').value=String(o.druck||300);$('gArt').value=o.druckart||'Überdruck';$('gAnz').value=String(o.anz||1);$('gFl').value=o.flasche||'';$('gLuft').value=o.luft||'';
+ $('gCsa').value=(typeof o.csa==='boolean'?o.csa:isCSA(o.name))?'1':'0';$('gDruck').value=String(o.druck||300);$('gArt').value=o.druckart||'Überdruck';$('gAnz').value=String(o.anz||1);$('gFl').value=o.flasche||'';$('gVol').value=o.vol?fmtL(o.vol):'';
  gManual=i!=null&&o.name!==gAuto({...gRead()});$('gName').value=i==null?'':o.name;gSync();$('gErr').textContent='';$('dlgG').showModal()}
-['gCsa','gDruck','gArt','gAnz','gFl','gLuft'].forEach(id=>$(id).addEventListener('input',gSync));
+['gCsa','gDruck','gArt','gAnz','gFl','gVol'].forEach(id=>$(id).addEventListener('input',gSync));
 $('gName').addEventListener('input',()=>{gManual=$('gName').value.trim()!==gAuto(gRead());gSync()});
 $('gNameHelp').addEventListener('click',ev=>{if(ev.target.id==='gAutoBtn'){gManual=false;gSync()}});
 $('gAdd').addEventListener('click',()=>openG(null));
