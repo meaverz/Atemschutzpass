@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.meaverz.twa",
+        "sha256_cert_fingerprints": ["91:4C:61:80:9E:8B:8B:90:16:5C:11:32:2B:4C:9B:90:3D:40:A9:FE:43:D9:EC:E3:C1:75:0C:5C:6E:09:6E:99"]
+      }
+    }]
