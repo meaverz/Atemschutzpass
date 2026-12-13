@@ -147,6 +147,13 @@ Deine Daten liegen **nur auf deinem Handy**. Wenn du die App löschst, das Handy
 
 Ist deine letzte Sicherung älter als 30 Tage, erinnert dich die App oben in der Liste daran.
 
+
+**Feedback**
+Unter **Einstellungen → Feedback geben** kannst du Fehler melden oder Verbesserungen vorschlagen. Wähle die Art, beschreibe kurz dein Anliegen und gib bei Bedarf Kontaktdaten an, falls du eine Antwort möchtest. Automatisch mitgeschickt werden nur dein Gerätetyp (zum Beispiel „iOS Handy App“) und die App-Version, keine Einsätze oder sonstigen Daten. Zum Senden brauchst du Internet.
+
+**Über die App und Datenschutz**
+Unter **Einstellungen → Über die App** siehst du die App-Version und einen kurzen Hinweis: Der Atemschutzpass ist ein privates Hilfsmittel und ersetzt nicht den offiziellen Atemschutznachweis deiner Feuerwehr. Dort findest du auch die **Datenschutzerklärung**, die beschreibt, wie die App mit deinen Daten umgeht. Kurz gesagt: Deine Einträge bleiben auf deinem Handy.
+
 ---
 
 ## 8. Updates

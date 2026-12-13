@@ -94,6 +94,7 @@ button.link{background:none;border:0;color:var(--red2);padding:6px 8px;min-heigh
 .checks2{display:flex;flex-wrap:wrap;gap:4px 18px}
 button.chip{background:none;min-height:0;line-height:inherit;cursor:pointer}
 .frl{display:grid;gap:0;margin:4px 0 0}.frl>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.frl b{font-size:16px}.frl small{grid-column:2;color:var(--mute);font-size:13px}.frl .st{grid-column:2;font-weight:600;font-size:15px}.frl .st.ok{color:var(--ok)}.frl .st.warn{color:var(--warn)}.frl .st.bad{color:var(--bad)}.frl .st.none{color:var(--mute)}
+.ds h4{font-size:17px;margin:16px 0 4px}.ds p{margin:0 0 8px;font-size:15px;line-height:1.45}.ds a{color:var(--red2)}
 .wd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
 .akh{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:22px;font-weight:700;margin:10px 0 2px}
 .akr{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 12px;align-items:start;padding:6px 0;border-top:1px solid var(--line)}
@@ -210,6 +211,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <h3>Feuerwehren</h3><div class="checks2" id="xWehren"></div>
   <h3>Arten</h3><div class="checks2" id="xArten"></div>
   <div class="xsum" id="xSum"></div>
+  <p class="help" style="font-size:15px">Der Nachweis dient deiner eigenen Dokumentation und ersetzt nicht den offiziellen Atemschutznachweis deiner Feuerwehr.</p>
   <div class="row"><button class="pri" id="btnPdf">PDF erstellen</button><button id="btnCsv">CSV herunterladen</button><button id="btnCopy">CSV kopieren</button></div>
   <p class="help" style="font-size:15px">PDF: Nachweis mit deinen Daten, Fristen und den gewählten Einträgen, zum Unterschreiben und Vorzeigen. CSV: Tabelle für Excel.</p>
  </section>
@@ -243,6 +245,15 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <div class="row"><button class="pri" id="bkSave">Sicherung herunterladen</button><button id="bkLoad">Sicherung wiederherstellen</button></div>
   <p class="help" id="bkInfo"></p>
   <input type="file" id="bkFile" accept=".json,application/json" hidden>
+
+  <h3>Feedback</h3>
+  <p class="help" style="font-size:15px">Fehler gefunden oder eine Idee, was die App besser machen könnte? Schreib es kurz, es geht direkt an den Entwickler.</p>
+  <div class="row"><button class="pri" id="fbOpen">Feedback geben</button></div>
+
+  <h3>Über die App</h3>
+  <p class="help" style="font-size:15px">Atemschutzpass · <span id="appVer">Version wird ermittelt …</span></p>
+  <p class="help" style="font-size:15px">Der Atemschutzpass ist ein privates Hilfsmittel zur eigenen Dokumentation. Er ersetzt nicht den offiziellen Atemschutznachweis deiner Feuerwehr. Für die Richtigkeit der Berechnungen und Fristen übernehme ich keine Gewähr.</p>
+  <div class="row"><button id="dsOpen">Datenschutzerklärung</button></div>
  </section>
 </main>
 
@@ -250,6 +261,29 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <div id="toast" hidden role="status"><span id="toastMsg"></span><button id="toastUndo" hidden>Rückgängig</button></div>
 <dialog id="dlgF"><h3 id="frTitle" style="margin-top:0"></h3><p class="help" style="margin:0">Fristen je Feuerwehr, die zuerst ablaufende oben.</p><div class="frl" id="frList"></div>
  <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="pri" id="frClose">Schließen</button></div></dialog>
+<dialog id="dlgFb"><form id="fbForm" method="dialog" novalidate>
+ <h3 style="margin-top:0">Feedback geben</h3>
+ <div class="grid">
+  <div class="full"><label for="fbArt">Art</label><select id="fbArt"><option>Fehlermeldung</option><option>Verbesserungsvorschlag</option><option>Sonstiges</option></select></div>
+  <div class="full"><label for="fbText">Beschreibung</label><textarea id="fbText" rows="6" placeholder="Was hast du gemacht, was ist passiert, was hättest du erwartet?"></textarea><div class="help">Bitte keine Einsatzdaten oder Namen anderer Personen eintragen.</div></div>
+  <div class="full"><label for="fbKontakt">Kontaktdaten (optional)</label><input id="fbKontakt" placeholder="Name oder E-Mail, falls du eine Antwort möchtest" autocomplete="email"></div>
+  <div class="full help" id="fbInfo"></div>
+  <div class="full help">Mit dem Senden wird dein Feedback über Google Formulare übertragen. Mehr dazu in der <button type="button" class="link" id="fbDs" style="min-height:0;min-width:0;padding:0">Datenschutzerklärung</button>.</div>
+ </div>
+ <div class="err" id="fbErr"></div>
+ <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" id="fbCancel">Abbrechen</button><button class="pri" type="submit" id="fbSend">Senden</button></div>
+</form></dialog>
+<dialog id="dlgDs" aria-labelledby="dsTitle"><h3 id="dsTitle" style="margin-top:0">Datenschutzerklärung</h3><div class="ds">
+ <h4>1. Verantwortlicher</h4><p>Florian Dolfen<br>E-Mail: <a href="mailto:floriandolfen@gmail.com">floriandolfen@gmail.com</a></p><p>Der Atemschutzpass ist ein privates, nicht-kommerzielles Projekt. Es gibt keine Werbung, keine Benutzerkonten beim Betreiber, keine Cookies und kein Tracking.</p>
+ <h4>2. Deine Einträge bleiben auf deinem Gerät</h4><p>Alles, was du in der App einträgst (Name, Feuerwehren, Einsätze, Trupppartner, Fristen, Logo), wird ausschließlich im Speicher deines Browsers auf deinem Gerät abgelegt. Diese Daten werden nicht an mich oder an Dritte übertragen und ich habe keinen Zugriff darauf. Damit die App offline funktioniert, legt sie außerdem ihre eigenen Programmdateien im Speicher des Geräts ab.</p><p>Du kannst die Daten jederzeit selbst löschen, indem du Einträge löschst, die App entfernst oder die Websitedaten im Browser löschst. Eine Sicherungsdatei entsteht nur, wenn du sie selbst herunterlädst. Wo du sie speicherst, entscheidest du.</p>
+ <h4>3. Bereitstellung über GitHub Pages</h4><p>Die App wird über GitHub Pages ausgeliefert, einen Dienst der GitHub, Inc., 88 Colin P. Kelly Jr. Street, San Francisco, CA 94107, USA. Beim Aufruf verarbeitet GitHub technisch notwendige Daten wie deine IP-Adresse, Datum und Uhrzeit sowie Angaben zu Browser und Betriebssystem, unter anderem in Server-Protokollen. Das dient der sicheren und zuverlässigen Bereitstellung der App.</p><p>Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Mein berechtigtes Interesse ist es, die App zuverlässig bereitzustellen. Dabei können Daten in die USA übermittelt werden. GitHub stützt solche Übermittlungen auf das EU-US Data Privacy Framework und Standardvertragsklauseln. Mehr dazu: <a href="https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noopener">Datenschutzerklärung von GitHub</a>.</p>
+ <h4>4. Schriftarten (Google Fonts)</h4><p>Für eine einheitliche Darstellung lädt die App die Schriftarten „Barlow“ und „Barlow Condensed“ von Servern von Google (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland). Dabei wird deine IP-Adresse an Google übertragen. Eine Übermittlung in die USA ist möglich. Google stützt sich dafür auf das EU-US Data Privacy Framework. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO, mein berechtigtes Interesse ist eine einheitliche, gut lesbare Darstellung. Mehr dazu: <a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Datenschutzerklärung von Google</a>.</p>
+ <h4>5. Bausteine für den PDF-Export</h4><p>Die Programmteile für den PDF-Export werden normalerweise aus der App selbst geladen. Nur wenn das nicht klappt, lädt die App sie ersatzweise von den öffentlichen Diensten jsDelivr (cdn.jsdelivr.net) oder unpkg (unpkg.com). Dabei wird deine IP-Adresse an den jeweiligen Anbieter übertragen. Deine Einträge werden dabei nicht übertragen, das PDF entsteht auf deinem Gerät. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO, mein berechtigtes Interesse ist ein funktionierender Export.</p>
+ <h4>6. Feedback</h4><p>Nur wenn du über „Feedback geben“ etwas absendest, werden diese Angaben übertragen: die Art des Feedbacks, dein Text, freiwillig angegebene Kontaktdaten, dein Gerätetyp (zum Beispiel „iOS Handy App“) und die App-Version. Die Übermittlung läuft über Google Formulare (Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland). Die Antworten werden in meinem Google-Konto gespeichert. Eine Übermittlung in die USA ist möglich.</p><p>Rechtsgrundlage ist deine Einwilligung durch das Absenden (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit per E-Mail widerrufen. Ich nutze die Angaben nur, um die App zu verbessern und dir bei Bedarf zu antworten. Ich lösche sie, sobald sie dafür nicht mehr gebraucht werden, oder vorher auf deinen Wunsch.</p>
+ <h4>7. Deine Rechte</h4><p>Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18), Datenübertragbarkeit (Art. 20) und Widerspruch (Art. 21). Eine Einwilligung kannst du jederzeit für die Zukunft widerrufen (Art. 7 Abs. 3). Schreib mir dazu einfach eine E-Mail.</p><p>Außerdem kannst du dich bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO), zum Beispiel bei der Behörde deines Bundeslandes.</p>
+ <p class="help">Stand: Dezember 2026</p>
+</div>
+ <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="pri" id="dsClose">Schließen</button></div></dialog>
 <dialog id="dlgW"><form id="wForm" method="dialog" novalidate>
  <h3 id="wTitle" style="margin-top:0">Feuerwehr hinzufügen</h3>
  <div class="grid">
@@ -523,6 +557,29 @@ function akRender(k,el,w){const a=w?akOf(w,k):'all',all=a==='all',others=S.wehre
 function akRead(k){const b=[...$('dlgW').querySelectorAll(`[data-ak="${k}"]`)];return b[0].checked?'all':b.slice(1).filter(i=>i.checked).map(i=>i.value)}
 $('dlgW').addEventListener('change',ev=>{const t=ev.target;if(t.dataset.ak&&t.value==='all')$('dlgW').querySelectorAll(`[data-ak="${t.dataset.ak}"]:not([value="all"])`).forEach(i=>{i.disabled=t.checked;i.checked=t.checked})});
 $('wAdd').addEventListener('click',()=>openW(null));
+/* ---------- Feedback (Google Formular) ---------- */
+const FB_URL='https://docs.google.com/forms/d/e/1FAIpQLSdMckKUW64lhE5890yNd075SiscDVOnq9J9F2Z3lBIY6xN_ZA',FB={art:'entry.586982773',text:'entry.79234779',sys:'entry.140801372',ver:'entry.776982250',kontakt:'entry.817919153'};
+function fbSys(){const ua=navigator.userAgent,ios=/iPhone|iPad|iPod/i.test(ua)||(/Macintosh/.test(ua)&&navigator.maxTouchPoints>1),android=/Android/i.test(ua);
+ const inst=true&&(matchMedia('(display-mode: standalone)').matches||navigator.standalone===true);
+ return ios?(inst?'iOS Handy App':'iOS Handy Webbrowser'):android?(inst?'Android Handy App':'Android Handy Webbrowser'):'PC Webbrowser'}
+async function fbVer(){try{const v=(await caches.keys()).map(k=>+(k.match(/^asp-v(\d+)$/)||[])[1]).filter(Boolean);return v.length?'v'+Math.max(...v):'unbekannt'}catch(e){return 'unbekannt'}}
+$('fbOpen').addEventListener('click',async()=>{$('fbErr').textContent='';$('fbInfo').textContent='Automatisch mitgeschickt: '+fbSys()+' · '+await fbVer();$('dlgFb').showModal();$('fbText').focus()});
+$('fbCancel').addEventListener('click',()=>$('dlgFb').close());
+const openDs=()=>{$('dlgDs').showModal();$('dlgDs').scrollTop=0};
+$('dsOpen').addEventListener('click',openDs);
+fbVer().then(v=>$('appVer').textContent='Version '+v);$('fbDs').addEventListener('click',openDs);
+$('dsClose').addEventListener('click',()=>$('dlgDs').close());
+$('fbText').addEventListener('input',()=>$('fbErr').textContent='');
+$('fbForm').addEventListener('submit',async ev=>{ev.preventDefault();const text=$('fbText').value.trim();
+ if(!text){$('fbErr').textContent='Bitte beschreibe kurz dein Anliegen.';$('fbText').focus();return}
+ const d=new URLSearchParams();d.set(FB.art,$('fbArt').value);d.set(FB.text,text);d.set(FB.sys,fbSys());d.set(FB.ver,await fbVer());d.set(FB.kontakt,$('fbKontakt').value.trim());
+ if(navigator.onLine===false){$('fbErr').textContent='Keine Internetverbindung. Dein Text bleibt hier stehen, versuch es später nochmal.';return}
+ const b=$('fbSend');b.disabled=true;b.textContent='Wird gesendet …';
+ try{await fetch(FB_URL+'/formResponse',{method:'POST',mode:'no-cors',body:d});
+  $('dlgFb').close();$('fbText').value='';$('fbKontakt').value='';toast('Danke für dein Feedback!')}
+ catch(e){$('fbErr').textContent='Senden hat nicht geklappt. Bitte prüfe die Internetverbindung und versuch es nochmal.'}
+ finally{b.disabled=false;b.textContent='Senden'}});
+
 
 const fStat=d=>{if(!d)return ['none','nicht eingetragen'];const u=parseD(d);u.setMonth(u.getMonth()+12);const days=Math.round((u-parseD(today()))/864e5);return [days<0?'bad':days<=60?'warn':'ok',(days<0?'abgelaufen seit ':'gültig bis ')+fmtD(ymd(u)),u]};
 $('checks').addEventListener('click',ev=>{const t=ev.target.closest('[data-fr]');if(!t)return;const f=S.fr[+t.dataset.fr];if(!f?.per)return;
