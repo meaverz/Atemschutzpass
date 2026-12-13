@@ -43,10 +43,13 @@ Du kannst das rote Schild oben links durch ein eigenes Bild ersetzen, zum Beispi
 Tippe auf **„+ Feuerwehr hinzufügen“**. Im Fenster gibst du den Namen, optional deine Funktion und eine Farbe an. Die Farbe erscheint später als Rand an jedem Einsatz dieser Wehr. Mit **Bearbeiten** änderst du eine Feuerwehr nachträglich.
 
 **Gerätearten**
-Hier stehen die Geräte, die du beim Erfassen auswählen kannst. Am Anfang sind das „PA 300bar Überdruck“ und „CSA + PA 300bar Überdruck“.
+Hier stehen die Geräte, die du beim Erfassen auswählen kannst. Am Anfang sind das „PA 300bar Überdruck“ und „CSA + PA 300bar Überdruck“. Ihre Namen entstehen wie bei jeder Geräteart automatisch aus den Angaben.
 
 Tippe auf **„+ Geräteart hinzufügen“** und wähle:
-- **Schutz**: „PA“ oder „CSA + PA“. Davon hängt ab, ob ein Eintrag für die Frist PA oder CSA zählt
+- **Schutz**: „PA“, „CSA + PA“ oder „Filter“. Davon hängt ab, ob ein Eintrag für die Frist PA oder CSA zählt. Einsätze mit Filter zählen für keine der beiden Fristen
+- Bei **Filter** wählst du nur noch den **Anschlusstyp**: Atemanschluss oder Gebläseanzug. Alle Angaben zu Druck und Flaschen entfallen
+
+Bei PA und CSA + PA wählst du außerdem:
 - **Nenndruck**: 200 oder 300 bar
 - **Druckart**: Überdruck oder Normaldruck
 - **Flaschen**: 1 oder 2
@@ -74,8 +77,8 @@ In der Liste **Einsätze** unten rechts auf das rote **+** tippen.
 | Abschnittsleiter | optional |
 | Ich war Truppführer | standardmäßig angehakt. Nimmst du den Haken raus, trägst du im nächsten Feld deinen **Truppführer** ein |
 | Trupppartner | optional |
-| Geräteart | Auswahl aus deiner Liste. Darunter steht, ob es als PA oder CSA zählt |
-| Anfangs- und Enddruck | in bar. Der Verbrauch wird automatisch berechnet, mit hinterlegtem Nennvolumen auch in Litern |
+| Geräteart | Auswahl aus deiner Liste. Darunter steht, ob es als PA, CSA oder Filtergerät zählt |
+| Anfangs- und Enddruck | in bar, entfällt bei Filtergeräten. Der Verbrauch wird automatisch berechnet, mit hinterlegtem Nennvolumen auch in Litern |
 | Einsatzzeit | in Minuten |
 | Bemerkung | optional |
 

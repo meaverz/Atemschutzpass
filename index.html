@@ -174,10 +174,10 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
     <div><label for="iT1" id="lT1">Trupppartner 1 (optional)</label><input id="iT1" list="dlTrupp" placeholder="Name"></div>
     <div><label for="iT2">Trupppartner 2 (optional)</label><input id="iT2" list="dlTrupp" placeholder="Name"><datalist id="dlTrupp"></datalist></div>
     <div class="full"><label for="iGeraet">Geräteart</label><select id="iGeraet" required></select><div class="help" id="gHint"></div></div>
-    <div><label for="iP1">Anfangsdruck (bar)</label><input id="iP1" type="number" inputmode="numeric" min="0" max="350" step="5" required></div>
-    <div><label for="iP2">Enddruck (bar)</label><input id="iP2" type="number" inputmode="numeric" min="0" max="350" step="5" required></div>
+    <div class="pOnly"><label for="iP1">Anfangsdruck (bar)</label><input id="iP1" type="number" inputmode="numeric" min="0" max="350" step="5" required></div>
+    <div class="pOnly"><label for="iP2">Enddruck (bar)</label><input id="iP2" type="number" inputmode="numeric" min="0" max="350" step="5" required></div>
     <div><label for="iDauer">Einsatzzeit (Minuten)</label><input id="iDauer" type="number" inputmode="numeric" min="1" max="600" required></div>
-    <div><label>Verbrauch</label><div id="calc" style="padding-top:10px;font-weight:600">–</div><div class="gauge" id="calcBar"><u></u><i></i></div></div>
+    <div class="pOnly"><label>Verbrauch</label><div id="calc" style="padding-top:10px;font-weight:600">–</div><div class="gauge" id="calcBar"><u></u><i></i></div></div>
     <div class="full"><label for="iNotiz">Bemerkung (optional)</label><textarea id="iNotiz" placeholder="z. B. Innenangriff 1. OG, Trupp mit …"></textarea></div>
    </div>
    <div class="err" id="formErr"></div>
@@ -254,13 +254,14 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 <dialog id="dlgG"><form id="gForm" method="dialog" novalidate>
  <h3 id="gTitle" style="margin-top:0">Geräteart hinzufügen</h3>
  <div class="grid g2">
-  <div><label for="gCsa">Schutz</label><select id="gCsa"><option value="0">PA</option><option value="1">CSA + PA</option></select></div>
-  <div><label for="gDruck">Nenndruck</label><select id="gDruck"><option value="300">300 bar</option><option value="200">200 bar</option></select></div>
-  <div><label for="gArt">Druckart</label><select id="gArt"><option>Überdruck</option><option>Normaldruck</option></select></div>
-  <div><label for="gAnz">Flaschen</label><select id="gAnz"><option value="1">1 Flasche</option><option value="2">2 Flaschen</option></select></div>
-  <div><label for="gFl">Flaschenart</label><select id="gFl"><option value="">keine Angabe</option><option>Stahl</option><option>CFK</option><option>Nano</option></select></div>
-  <div><label for="gVol" id="gVolL">Nennvolumen der Flasche</label><input id="gVol" type="text" inputmode="decimal" placeholder="Liter, z. B. 6,8" list="dlVol" autocomplete="off"><datalist id="dlVol"><option value="4"><option value="6"><option value="6,8"><option value="9"></datalist></div>
-  <div class="full help" id="gVolHelp"></div>
+  <div><label for="gCsa">Schutz</label><select id="gCsa"><option value="0">PA</option><option value="1">CSA + PA</option><option value="2">Filter</option></select></div>
+  <div class="gFi" hidden><label for="gAnsch">Anschlusstyp</label><select id="gAnsch"><option>Atemanschluss</option><option>Gebläseanzug</option></select></div>
+  <div class="gPa"><label for="gDruck">Nenndruck</label><select id="gDruck"><option value="300">300 bar</option><option value="200">200 bar</option></select></div>
+  <div class="gPa"><label for="gArt">Druckart</label><select id="gArt"><option>Überdruck</option><option>Normaldruck</option></select></div>
+  <div class="gPa"><label for="gAnz">Flaschen</label><select id="gAnz"><option value="1">1 Flasche</option><option value="2">2 Flaschen</option></select></div>
+  <div class="gPa"><label for="gFl">Flaschenart</label><select id="gFl"><option value="">keine Angabe</option><option>Stahl</option><option>CFK</option><option>Nano</option></select></div>
+  <div class="gPa"><label for="gVol" id="gVolL">Nennvolumen der Flasche</label><input id="gVol" type="text" inputmode="decimal" placeholder="Liter, z. B. 6,8" list="dlVol" autocomplete="off"><datalist id="dlVol"><option value="4"><option value="6"><option value="6,8"><option value="9"></datalist></div>
+  <div class="full help gPa" id="gVolHelp"></div>
   <div class="full"><label for="gName">Name</label><input id="gName"><div class="help" id="gNameHelp"></div></div>
  </div>
  <div class="err" id="gErr"></div>
@@ -273,20 +274,22 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLORS=[['#c4161c','Rot'],['#1d5fbf','Blau'],['#1f7a3a','Grün'],['#d97a00','Orange'],['#e6b800','Gelb'],['#6b3fa0','Violett'],['#3a3a3a','Grau']];
-const DEF_GERAETE=[{name:'PA 300bar Überdruck',csa:false,druck:300,druckart:'Überdruck',anz:1,flasche:'',vol:''},{name:'CSA + PA 300bar Überdruck',csa:true,druck:300,druckart:'Überdruck',anz:1,flasche:'',vol:''}];
+const DEF_GERAETE=[{csa:false,druck:300,druckart:'Überdruck',anz:1,flasche:'',vol:''},{csa:true,druck:300,druckart:'Überdruck',anz:1,flasche:'',vol:''}];
 const fmtL=v=>(+v).toLocaleString('de-DE',{maximumFractionDigits:1});
-const normG=g=>{if(typeof g==='string')return {name:g};if(g.vol===undefined&&+g.luft&&+g.druck){const {luft,...o}=g;return {...o,vol:Math.round(+luft/+g.druck/(+g.anz||1)*10)/10}}return g};
+const normG=g=>{if(typeof g==='string')return {name:g};if(!g.name)return {...g,name:gAuto(g)};if(g.vol===undefined&&+g.luft&&+g.druck){const {luft,...o}=g;return {...o,vol:Math.round(+luft/+g.druck/(+g.anz||1)*10)/10}}return g};
 const gObjs=()=>(S.profil.geraete?.length?S.profil.geraete:DEF_GERAETE).map(normG);
 const gByName=n=>gObjs().find(g=>g.name===n);
-const gAuto=o=>[o.csa?'CSA + PA':'PA',o.druck?o.druck+'bar':'',o.druckart||'',o.flasche||'',+o.vol?(+o.anz===2?'2x':'')+fmtL(o.vol)+'l':(+o.anz===2?'2 Flaschen':'')].filter(Boolean).join(' ');
+const gAuto=o=>o.filter?['Filter',o.anschluss||''].filter(Boolean).join(' '):[o.csa?'CSA + PA':'PA',o.druck?o.druck+'bar':'',o.druckart||'',o.flasche||'',+o.vol?(+o.anz===2?'2x':'')+fmtL(o.vol)+'l':(+o.anz===2?'2 Flaschen':'')].filter(Boolean).join(' ');
 const gVorrat=o=>+o.vol&&+o.druck?+o.vol*(+o.anz||1)*(+o.druck):0;
-const gInfo=o=>[o.csa===true?'CSA + PA':o.csa===false?'PA':'',o.druck?o.druck+' bar':'',o.druckart||'',o.flasche||'',+o.vol?(+o.anz===2?'2 × ':'')+fmtL(o.vol)+' l':(+o.anz===2?'2 Flaschen':''),gVorrat(o)?gVorrat(o).toLocaleString('de-DE')+' l Luftvorrat':''].filter(Boolean).join(' · ');
+const gInfo=o=>o.filter?['Filtergerät',o.anschluss||''].filter(Boolean).join(' · '):[o.csa===true?'CSA + PA':o.csa===false?'PA':'',o.druck?o.druck+' bar':'',o.druckart||'',o.flasche||'',+o.vol?(+o.anz===2?'2 × ':'')+fmtL(o.vol)+' l':(+o.anz===2?'2 Flaschen':''),gVorrat(o)?gVorrat(o).toLocaleString('de-DE')+' l Luftvorrat':''].filter(Boolean).join(' · ');
 // Für Exporte: immer die neutrale, aus den Angaben erzeugte Bezeichnung (eigene Namen nur in der App)
-const gStd=n=>{const o=gByName(n);return o&&(o.druck||typeof o.csa==='boolean')?gAuto(o):(n||'')};
+const gStd=n=>{const o=gByName(n);return o&&(o.druck||o.filter||typeof o.csa==='boolean')?gAuto(o):(n||'')};
 const lPerBar=n=>{const o=gByName(n);return o&&+o.vol?(+o.vol)*(+o.anz||1):0};
 const luftTxt=(n,used,min)=>{const k=lPerBar(n);if(!k||used<0)return '';const l=Math.round(used*k);return '≈ '+l.toLocaleString('de-DE')+' l'+(min?' · '+Math.round(l/min).toLocaleString('de-DE')+' l/min':'')};
 const isCSA=g=>{const o=gByName(g);return o&&typeof o.csa==='boolean'?o.csa:/csa|chemikalienschutz/i.test(g||'')};
-const schutz=x=>isCSA(x.geraet)?'CSA':'PA';
+const isFilter=g=>!!gByName(g)?.filter;
+const noP=x=>x.p1==null||x.p1==='';
+const schutz=x=>isFilter(x.geraet)?'Filter':isCSA(x.geraet)?'CSA':'PA';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const nowTime=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
 const fmtD=s=>{if(!s)return '';const [y,m,d]=s.split('-');return d+'.'+m+'.'+y};
@@ -326,7 +329,7 @@ function validity(dateStr,months,label,isUntil){
 }
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 
-const lastUe=csa=>sorted().find(x=>(x.art==='Einsatzübung'||x.art==='Einsatz')&&isCSA(x.geraet)===csa);
+const lastUe=csa=>sorted().find(x=>(x.art==='Einsatzübung'||x.art==='Einsatz')&&!isFilter(x.geraet)&&isCSA(x.geraet)===csa);
 function renderPass(){
  const lg=typeof S.profil.logo==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(S.profil.logo)?S.profil.logo:'';
  $('logoImg').hidden=!lg;$('logoBtn').classList.toggle('custom',!!lg);$('logoSvg').style.display=lg?'none':'';if(lg)$('logoImg').src=lg;
@@ -336,8 +339,8 @@ function renderPass(){
  const e=S.eins,min=e.reduce((s,x)=>s+(+x.dauer||0),0);
  $('sCount').textContent=e.length;$('sMin').textContent=min.toLocaleString('de-DE');
  $('sReal').textContent=e.filter(x=>x.art==='Einsatz').length;
- const bar=e.reduce((s,x)=>s+Math.max(0,x.p1-x.p2),0);
- $('sAvg').textContent=min?(bar/min).toLocaleString('de-DE',{maximumFractionDigits:1}):'–';
+ const eP=e.filter(x=>!noP(x)),bar=eP.reduce((s,x)=>s+Math.max(0,x.p1-x.p2),0),minP=eP.reduce((s,x)=>s+(+x.dauer||0),0);
+ $('sAvg').textContent=minP?(bar/minP).toLocaleString('de-DE',{maximumFractionDigits:1}):'–';
  const lastBel=sorted().find(x=>x.art==='Belastungsübung');
  $('checks').innerHTML=validity(S.profil.g26,0,'G 26.3',true)+validity(lastBel?.datum,12,'Belastungsübung',false)+validity(lastUe(false)?.datum,12,'Einsatzübung PA',false)+validity(lastUe(true)?.datum,12,'Einsatzübung CSA',false)+validity(S.profil.unt,12,'Unterweisung',false);
 }
@@ -359,8 +362,8 @@ function renderList(){
    <div><span class="tag" style="background:${ART_COL[x.art]||'var(--red)'}">${esc(x.art)}</span><span class="kw">${esc(x.kw)}</span>
    <div class="meta">${x.nr?'Nr. '+esc(x.nr)+' · ':''}${fmtD(x.datum)}${x.zeit?' · '+esc(x.zeit)+' Uhr':''} · ${esc(x.ort)}</div>
    <div class="meta">${esc(w?.name||'Feuerwehr gelöscht')}</div><div class="meta">${esc(x.geraet)}</div>${x.el||x.al?`<div class="meta">${x.el?'EL: '+esc(x.el):''}${x.el&&x.al?' · ':''}${x.al?'AL: '+esc(x.al):''}</div>`:''}${truppLine(x)?`<div class="meta">${esc(truppLine(x))}</div>`:''}</div>
-   <div class="nums">${esc(x.dauer)} min<small>${esc(x.p1)} → ${esc(x.p2)} bar (−${used})</small>${luftTxt(x.geraet,used,+x.dauer)?`<small>${esc(luftTxt(x.geraet,used,+x.dauer))}</small>`:''}</div>
-   <div class="bar">${gauge(+x.p1,+x.p2)}</div>
+   <div class="nums">${esc(x.dauer)} min${noP(x)?'<small>Filtergerät</small>':`<small>${esc(x.p1)} → ${esc(x.p2)} bar (−${used})</small>${luftTxt(x.geraet,used,+x.dauer)?`<small>${esc(luftTxt(x.geraet,used,+x.dauer))}</small>`:''}`}</div>
+   ${noP(x)?'':`<div class="bar">${gauge(+x.p1,+x.p2)}</div>`}
    ${x.notiz?`<div class="meta full" style="grid-column:1/-1">${esc(x.notiz)}</div>`:''}
    <div class="act"><button class="link" data-edit="${esc(x.id)}">Bearbeiten</button><button class="link" data-copy="${esc(x.id)}">Als Vorlage</button><button class="link" data-del="${esc(x.id)}">Löschen</button></div>
   </article>`}).join('');
@@ -458,10 +461,10 @@ $('iGeraet').addEventListener('change',()=>{gHint();calc()});
 
 $('form').addEventListener('submit',async ev=>{
  ev.preventDefault();
- const x={id:S.editId||uid(),wehr:$('iWehr').value,art:$('iArt').value,datum:$('iDatum').value,zeit:$('iZeit').value,nr:$('iNr').value.trim(),kw:$('iKw').value.trim(),ort:$('iOrt').value.trim(),el:$('iEL').value.trim(),al:$('iAL').value.trim(),tf:$('iTF').checked,t1:$('iT1').value.trim(),t2:$('iT2').value.trim(),geraet:$('iGeraet').value.trim(),p1:+$('iP1').value,p2:+$('iP2').value,dauer:+$('iDauer').value,notiz:$('iNotiz').value.trim()};
- const miss=[];if(!x.wehr)miss.push('Feuerwehr');if(!x.datum)miss.push('Datum');if(!x.kw)miss.push('Einsatzstichwort');if(!x.ort)miss.push('Ort');if(!x.el)miss.push('Einsatzleiter');if(!x.geraet)miss.push('Geräteart');if($('iP1').value==='')miss.push('Anfangsdruck');if($('iP2').value==='')miss.push('Enddruck');if(!x.dauer)miss.push('Einsatzzeit');
+ const x={id:S.editId||uid(),wehr:$('iWehr').value,art:$('iArt').value,datum:$('iDatum').value,zeit:$('iZeit').value,nr:$('iNr').value.trim(),kw:$('iKw').value.trim(),ort:$('iOrt').value.trim(),el:$('iEL').value.trim(),al:$('iAL').value.trim(),tf:$('iTF').checked,t1:$('iT1').value.trim(),t2:$('iT2').value.trim(),geraet:$('iGeraet').value.trim(),p1:isFilter($('iGeraet').value)?null:+$('iP1').value,p2:isFilter($('iGeraet').value)?null:+$('iP2').value,dauer:+$('iDauer').value,notiz:$('iNotiz').value.trim()};
+ const miss=[];if(!x.wehr)miss.push('Feuerwehr');if(!x.datum)miss.push('Datum');if(!x.kw)miss.push('Einsatzstichwort');if(!x.ort)miss.push('Ort');if(!x.el)miss.push('Einsatzleiter');if(!x.geraet)miss.push('Geräteart');if(!noP(x)){if($('iP1').value==='')miss.push('Anfangsdruck');if($('iP2').value==='')miss.push('Enddruck');}if(!x.dauer)miss.push('Einsatzzeit');
  if(miss.length){$('formErr').textContent='Bitte ausfüllen: '+miss.join(', ');return}
- if(x.p2>x.p1){$('formErr').textContent='Der Enddruck darf nicht höher als der Anfangsdruck sein.';return}
+ if(!noP(x)&&x.p2>x.p1){$('formErr').textContent='Der Enddruck darf nicht höher als der Anfangsdruck sein.';return}
  const old=S.eins.find(e=>e.id===x.id);x.created=old?.created||Date.now();x.updated=Date.now();
  ls.set('last',{wehr:x.wehr,geraet:x.geraet});
  const wasEdit=!!S.editId;S.editId=null;$('iKw').value='';
@@ -507,7 +510,7 @@ $('logoFile').addEventListener('change',async ev=>{const f=ev.target.files[0];ev
   c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(url);
   let d=c.toDataURL('image/png');if(d.length>150000)d=c.toDataURL('image/webp',.85);if(d.length>150000||!d.startsWith('data:image/webp'))d=d.length>150000?c.toDataURL('image/jpeg',.85):d;
   await store.profil({...S.profil,logo:d});toast('Logo gespeichert')}catch(e){toast('Dieses Bild konnte nicht gelesen werden.')}});
-function gHint(){const v=$('iGeraet').value;$('gHint').textContent=(v?(isCSA(v)?'Erkannt: CSA-Einsatz':'Erkannt: PA-Einsatz')+' · ':'')+'Liste bearbeiten unter Einstellungen → Gerätearten'}
+function gHint(){const v=$('iGeraet').value,fi=isFilter(v);document.querySelectorAll('.pOnly').forEach(e=>e.hidden=fi);$('gHint').textContent=(v?(fi?'Erkannt: Filtergerät, ohne Druckangaben':isCSA(v)?'Erkannt: CSA-Einsatz':'Erkannt: PA-Einsatz')+' · ':'')+'Liste bearbeiten unter Einstellungen → Gerätearten'}
 function setGeraet(v){const sel=$('iGeraet');const list=geraete();const opts=v&&!list.includes(v)?[...list,v]:list;
  sel.innerHTML=opts.map(o=>`<option value="${esc(o)}">${esc(o)}${list.includes(o)?'':' (nicht mehr in der Liste)'}</option>`).join('');sel.value=v&&opts.includes(v)?v:(list[0]||'');gHint()}
 function renderGeraete(){const g=gObjs();
@@ -516,17 +519,18 @@ function renderGeraete(){const g=gObjs();
  setGeraet($('iGeraet').value)}
 const saveG=(g,msg)=>saveProfil({geraete:g},msg);
 let gManual=false;
-function gRead(){return {csa:$('gCsa').value==='1',druck:+$('gDruck').value,druckart:$('gArt').value,anz:+$('gAnz').value,flasche:$('gFl').value,vol:gVolNum()}}
+function gRead(){if($('gCsa').value==='2')return {csa:false,filter:true,anschluss:$('gAnsch').value};return {csa:$('gCsa').value==='1',druck:+$('gDruck').value,druckart:$('gArt').value,anz:+$('gAnz').value,flasche:$('gFl').value,vol:gVolNum()}}
 function gVolNum(){const v=parseFloat($('gVol').value.replace(',','.'));return v>0&&v<100?Math.round(v*10)/10:''}
 function gSync(){const o=gRead(),two=+o.anz===2;if(!gManual)$('gName').value=gAuto(o);
+ document.querySelectorAll('#dlgG .gPa').forEach(e=>e.hidden=!!o.filter);document.querySelectorAll('#dlgG .gFi').forEach(e=>e.hidden=!o.filter);
  $('gVolL').textContent=two?'Nennvolumen pro Flasche':'Nennvolumen der Flasche';
  $('gVolHelp').textContent=(two?'Bei 2 Flaschen das Volumen einer einzelnen Flasche eingeben. ':'')+(gVorrat(o)?'Luftvorrat: '+(two?'2 × ':'')+fmtL(o.vol)+' l × '+o.druck+' bar = '+gVorrat(o).toLocaleString('de-DE')+' l':'Daraus berechnet die App den Luftvorrat und den Luftverbrauch in Litern.');
  $('gNameHelp').innerHTML=gManual?'Eigener Name. <button type="button" class="link" id="gAutoBtn" style="min-height:0;padding:0">Wieder automatisch</button>':'Wird aus den Angaben erzeugt. Du kannst ihn überschreiben.'}
 function openG(i){const o=i==null?{csa:false,druck:300,druckart:'Überdruck',anz:1,flasche:'',vol:''}:gObjs()[i];S.editG=i;
  $('gTitle').textContent=i==null?'Geräteart hinzufügen':'Geräteart bearbeiten';$('gSave').textContent=i==null?'Hinzufügen':'Speichern';
- $('gCsa').value=(typeof o.csa==='boolean'?o.csa:isCSA(o.name))?'1':'0';$('gDruck').value=String(o.druck||300);$('gArt').value=o.druckart||'Überdruck';$('gAnz').value=String(o.anz||1);$('gFl').value=o.flasche||'';$('gVol').value=o.vol?fmtL(o.vol):'';
+ $('gCsa').value=o.filter?'2':(typeof o.csa==='boolean'?o.csa:isCSA(o.name))?'1':'0';$('gAnsch').value=o.anschluss||'Atemanschluss';$('gDruck').value=String(o.druck||300);$('gArt').value=o.druckart||'Überdruck';$('gAnz').value=String(o.anz||1);$('gFl').value=o.flasche||'';$('gVol').value=o.vol?fmtL(o.vol):'';
  gManual=i!=null&&o.name!==gAuto({...gRead()});$('gName').value=i==null?'':o.name;gSync();$('gErr').textContent='';$('dlgG').showModal()}
-['gCsa','gDruck','gArt','gAnz','gFl','gVol'].forEach(id=>$(id).addEventListener('input',gSync));
+['gCsa','gDruck','gArt','gAnz','gFl','gVol','gAnsch'].forEach(id=>$(id).addEventListener('input',gSync));
 $('gName').addEventListener('input',()=>{gManual=$('gName').value.trim()!==gAuto(gRead());gSync()});
 $('gNameHelp').addEventListener('click',ev=>{if(ev.target.id==='gAutoBtn'){gManual=false;gSync()}});
 $('gAdd').addEventListener('click',()=>openG(null));
@@ -548,9 +552,9 @@ $('gList').addEventListener('click',ev=>{const t=ev.target.closest('button');if(
 /* ---------- Export ---------- */
 const PDF_LIBS=[['lib/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js','https://unpkg.com/jspdf@4.2.1/dist/jspdf.umd.min.js'],['lib/jspdf.plugin.autotable.min.js','https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js','https://unpkg.com/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js']];
 function csv(rows=sorted().reverse()){
- const h=['Datum','Uhrzeit','Feuerwehr','Art','PA/CSA','Einsatznummer','Einsatzstichwort','Ort','Einsatzleiter','Abschnittsleiter','Funktion','Truppführer','Trupppartner','Geräteart','Anfangsdruck bar','Enddruck bar','Verbrauch bar','Luftverbrauch l','Einsatzzeit min','Bemerkung'];
+ const h=['Datum','Uhrzeit','Feuerwehr','Art','Schutz','Einsatznummer','Einsatzstichwort','Ort','Einsatzleiter','Abschnittsleiter','Funktion','Truppführer','Trupppartner','Geräteart','Anfangsdruck bar','Enddruck bar','Verbrauch bar','Luftverbrauch l','Einsatzzeit min','Bemerkung'];
  const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
- return '﻿'+[h,...rows.map(x=>[fmtD(x.datum),x.zeit,wehrById(x.wehr)?.name||'',x.art,schutz(x),x.nr||'',x.kw,x.ort,x.el||'',x.al||'',x.tf===true?'Truppführer':x.tf===false?'Truppmann':'',x.tf===false?x.t1||'':x.tf===true?'selbst':'',(x.tf===false?[x.t2]:[x.t1,x.t2]).filter(Boolean).join(', '),gStd(x.geraet),x.p1,x.p2,x.p1-x.p2,lPerBar(x.geraet)?Math.round((x.p1-x.p2)*lPerBar(x.geraet)):'',x.dauer,x.notiz])].map(r=>r.map(q).join(';')).join('\r\n');
+ return '﻿'+[h,...rows.map(x=>[fmtD(x.datum),x.zeit,wehrById(x.wehr)?.name||'',x.art,schutz(x),x.nr||'',x.kw,x.ort,x.el||'',x.al||'',x.tf===true?'Truppführer':x.tf===false?'Truppmann':'',x.tf===false?x.t1||'':x.tf===true?'selbst':'',(x.tf===false?[x.t2]:[x.t1,x.t2]).filter(Boolean).join(', '),gStd(x.geraet),x.p1,x.p2,noP(x)?'':x.p1-x.p2,!noP(x)&&lPerBar(x.geraet)?Math.round((x.p1-x.p2)*lPerBar(x.geraet)):'',x.dauer,x.notiz])].map(r=>r.map(q).join(';')).join('\r\n');
 }
 function saveFile(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 async function shareOrSave(name,blob){const f=new File([blob],name,{type:blob.type});
@@ -631,7 +635,7 @@ async function makePdf(rows){
  nw.forEach(([l,v],i)=>{const bad=v.startsWith('abgelaufen')||v.startsWith('nicht');doc.setTextColor(...(bad?[196,22,28]:[31,122,58]));doc.setFont('helvetica','bold');const nx=M+(i%2)*135,ny=y+Math.floor(i/2)*5.5;doc.text(l+': ',nx,ny);const lw=doc.getTextWidth(l+': ');doc.setFont('helvetica','normal');doc.text(v,nx+lw,ny)});
  y+=5.5*Math.ceil(nw.length/2)+1;
  const head=[['Datum','Art','Nr.','Stichwort','Ort','Feuerwehr','Geräteart','Druck bar','Min.','Funktion / Trupp','EL / AL']];
- const body=rows.map(x=>[fmtD(x.datum)+(x.zeit?'\n'+x.zeit:''),x.art+'\n'+schutz(x),x.nr||'',x.kw,x.ort,wehrById(x.wehr)?.name||'–',gStd(x.geraet),x.p1+' – '+x.p2+'\n(-'+Math.max(0,x.p1-x.p2)+')',x.dauer,truppLine(x),[x.el,x.al?'AL: '+x.al:''].filter(Boolean).join('\n')].map(pdfT));
+ const body=rows.map(x=>[fmtD(x.datum)+(x.zeit?'\n'+x.zeit:''),x.art+'\n'+schutz(x),x.nr||'',x.kw,x.ort,wehrById(x.wehr)?.name||'–',gStd(x.geraet),noP(x)?'–':x.p1+' – '+x.p2+'\n(-'+Math.max(0,x.p1-x.p2)+')',x.dauer,truppLine(x),[x.el,x.al?'AL: '+x.al:''].filter(Boolean).join('\n')].map(pdfT));
  const opts={head,body,startY:y,margin:{left:M,right:M,bottom:16},theme:'grid',
   styles:{font:'helvetica',fontSize:8,cellPadding:1.6,valign:'top',lineColor:[220,214,212],lineWidth:.2,textColor:[26,20,20]},
   headStyles:{fillColor:[196,22,28],textColor:255,fontStyle:'bold'},alternateRowStyles:{fillColor:[247,244,243]},
