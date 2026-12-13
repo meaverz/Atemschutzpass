@@ -259,7 +259,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <div class="gPa"><label for="gDruck">Nenndruck</label><select id="gDruck"><option value="300">300 bar</option><option value="200">200 bar</option></select></div>
   <div class="gPa"><label for="gArt">Druckart</label><select id="gArt"><option>Überdruck</option><option>Normaldruck</option></select></div>
   <div class="gPa"><label for="gAnz">Flaschen</label><select id="gAnz"><option value="1">1 Flasche</option><option value="2">2 Flaschen</option></select></div>
-  <div class="gPa"><label for="gFl">Flaschenart</label><select id="gFl"><option value="">keine Angabe</option><option>Stahl</option><option>CFK</option><option>Nano</option></select></div>
+  <div class="gPa"><label for="gFl">Flaschenart</label><select id="gFl"><option value="">keine Angabe</option><option>Stahl</option><option>CFK</option></select></div>
   <div class="gPa"><label for="gVol" id="gVolL">Nennvolumen der Flasche</label><input id="gVol" type="text" inputmode="decimal" placeholder="Liter, z. B. 6,8" list="dlVol" autocomplete="off"><datalist id="dlVol"><option value="4"><option value="6"><option value="6,8"><option value="9"></datalist></div>
   <div class="full help gPa" id="gVolHelp"></div>
   <div class="full"><label for="gName">Name</label><input id="gName"><div class="help" id="gNameHelp"></div></div>
@@ -276,7 +276,7 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const COLORS=[['#c4161c','Rot'],['#1d5fbf','Blau'],['#1f7a3a','Grün'],['#d97a00','Orange'],['#e6b800','Gelb'],['#6b3fa0','Violett'],['#3a3a3a','Grau']];
 const DEF_GERAETE=[{csa:false,druck:300,druckart:'Überdruck',anz:1,flasche:'',vol:''},{csa:true,druck:300,druckart:'Überdruck',anz:1,flasche:'',vol:''}];
 const fmtL=v=>(+v).toLocaleString('de-DE',{maximumFractionDigits:1});
-const normG=g=>{if(typeof g==='string')return {name:g};if(!g.name)return {...g,name:gAuto(g)};if(g.vol===undefined&&+g.luft&&+g.druck){const {luft,...o}=g;return {...o,vol:Math.round(+luft/+g.druck/(+g.anz||1)*10)/10}}return g};
+const normG=g=>{if(typeof g==='string')return {name:g};if(g.flasche==='Nano')g={...g,flasche:'CFK'};if(!g.name)return {...g,name:gAuto(g)};if(g.vol===undefined&&+g.luft&&+g.druck){const {luft,...o}=g;return {...o,vol:Math.round(+luft/+g.druck/(+g.anz||1)*10)/10}}return g};
 const gObjs=()=>(S.profil.geraete?.length?S.profil.geraete:DEF_GERAETE).map(normG);
 const gByName=n=>gObjs().find(g=>g.name===n);
 const gAuto=o=>o.filter?['Filter',o.anschluss||''].filter(Boolean).join(' '):[o.csa?'CSA + PA':'PA',o.druck?o.druck+'bar':'',o.druckart||'',o.flasche||'',+o.vol?(+o.anz===2?'2x':'')+fmtL(o.vol)+'l':(+o.anz===2?'2 Flaschen':'')].filter(Boolean).join(' ');

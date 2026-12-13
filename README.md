@@ -53,7 +53,7 @@ Bei PA und CSA + PA wählst du außerdem:
 - **Nenndruck**: 200 oder 300 bar
 - **Druckart**: Überdruck oder Normaldruck
 - **Flaschen**: 1 oder 2
-- **Flaschenart**: Stahl, CFK oder Nano
+- **Flaschenart**: Stahl oder CFK
 - **Nennvolumen der Flasche** in Litern, zum Beispiel 6 oder 6,8. Bei 2 Flaschen gibst du das Volumen **einer** Flasche ein. Die App berechnet daraus den Luftvorrat (zum Beispiel 6,8 l × 300 bar = 2.040 l) und zeigt bei jedem Einsatz auch den Luftverbrauch in Litern und Litern pro Minute an
 
 Aus diesen Angaben entsteht automatisch der Name, zum Beispiel „PA 300bar Überdruck CFK 6,8l“. Du kannst ihn selbst überschreiben, etwa „Mein Dräger“. Der eigene Name erscheint nur in der App. Im PDF- und CSV-Export steht immer die automatische Bezeichnung, damit jeder sieht, was getragen wurde.
