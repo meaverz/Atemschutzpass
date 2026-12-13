@@ -84,7 +84,8 @@ button.link{background:none;border:0;color:var(--red2);padding:6px 8px;min-heigh
 .item .act{grid-column:1/-1;display:flex;gap:4px;justify-content:flex-end;margin-top:-4px}
 .tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 8px;border-radius:99px;margin-right:6px;color:#fff}
 .empty{border:2px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--mute)}
-.gi{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}
+.gi{padding:8px 0 2px;border-bottom:1px solid var(--line)}
+.gi .row{justify-content:flex-end}
 .gi .row{gap:0}
 .gi button:disabled{opacity:.25;cursor:default}
 .gi button.link{min-width:44px}
@@ -107,7 +108,9 @@ button.link{background:none;border:0;color:var(--red2);padding:6px 8px;min-heigh
 .inst[hidden]{display:none}
 .inst{display:grid;gap:8px;font-size:15px;color:var(--ink);border:2px solid var(--red)}
 .note{font-size:14px;color:var(--mute);background:var(--panel);border-radius:8px;padding:8px 12px;margin-bottom:14px}
-dialog{border:0;border-radius:12px;padding:20px;max-width:420px;background:var(--bg);color:var(--ink)}
+dialog{border:0;border-radius:12px;padding:20px;width:min(460px,calc(100% - 24px));max-width:none;max-height:calc(100% - 24px);overflow:auto;background:var(--bg);color:var(--ink)}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}.g2 .full{grid-column:1/-1}
+@media(max-width:360px){.g2{grid-template-columns:minmax(0,1fr)}}
 dialog::backdrop{background:rgba(0,0,0,.5)}
 </style>
 </head>
@@ -221,27 +224,47 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
   <input type="file" id="logoFile" accept="image/*" hidden>
   <h3>Feuerwehren</h3>
   <div id="wehren"></div>
-  <form id="wForm" class="grid" style="margin-top:14px" novalidate>
-   <div class="full"><label for="wName">Name der Feuerwehr</label><input id="wName" placeholder="z. B. FF Musterstadt, LZ Nord"></div>
-   <div><label for="wFunk">Funktion / Einheit (optional)</label><input id="wFunk" placeholder="z. B. Truppführer"></div>
-   <div><label for="wFarbe">Farbe</label><select id="wFarbe"></select></div>
-   <div class="full row"><button class="pri" type="submit" id="wSave">Feuerwehr hinzufügen</button><button type="button" id="wCancel" hidden>Abbrechen</button></div>
-  </form>
+  <div class="row" style="margin-top:12px"><button class="pri" id="wAdd">+ Feuerwehr hinzufügen</button></div>
+
+  <h3>Gerätearten</h3>
+  <p class="help" style="font-size:15px">Diese Auswahl erscheint beim Erfassen im Feld „Geräteart“. Die oberste ist die Vorauswahl für neue Einsätze, solange du noch keinen gespeichert hast. Ist die Luftmenge eingetragen, rechnet die App den Luftverbrauch auch in Litern aus.</p>
+  <div id="gList"></div>
+  <div class="row" style="margin-top:12px"><button class="pri" id="gAdd">+ Geräteart hinzufügen</button></div>
 
   <h3>Datensicherung</h3>
   <p class="help" style="font-size:15px">Deine Daten liegen nur auf diesem Gerät. Lade regelmäßig eine Sicherung herunter, z. B. in iCloud Drive oder Google Drive. Damit kannst du auch auf ein neues Handy umziehen.</p>
   <div class="row"><button class="pri" id="bkSave">Sicherung herunterladen</button><button id="bkLoad">Sicherung wiederherstellen</button></div>
   <p class="help" id="bkInfo"></p>
   <input type="file" id="bkFile" accept=".json,application/json" hidden>
-  <h3>Gerätearten</h3>
-  <p class="help" style="font-size:15px">Diese Auswahl erscheint beim Erfassen im Feld „Geräteart“. Die oberste ist die Vorauswahl für neue Einsätze, solange du noch keinen Einsatz gespeichert hast. Enthält der Name „CSA“, zählt der Eintrag als CSA-Einsatz, sonst als PA.</p>
-  <div id="gList"></div>
-  <form id="gForm" class="row" style="margin-top:12px" novalidate><input id="gNew" placeholder="Neue Geräteart, z. B. PA 300 bar 6,8 l" style="flex:1 1 220px"><button class="pri" type="submit">Hinzufügen</button></form>
  </section>
 </main>
 
 <button id="btnNew" class="fab" aria-label="Neuen Einsatz anlegen" title="Neuer Einsatz"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
 <div id="toast" hidden role="status"><span id="toastMsg"></span><button id="toastUndo" hidden>Rückgängig</button></div>
+<dialog id="dlgW"><form id="wForm" method="dialog" novalidate>
+ <h3 id="wTitle" style="margin-top:0">Feuerwehr hinzufügen</h3>
+ <div class="grid">
+  <div class="full"><label for="wName">Name der Feuerwehr</label><input id="wName" placeholder="z. B. FF Musterstadt, LZ Nord"></div>
+  <div class="full"><label for="wFunk">Funktion / Einheit (optional)</label><input id="wFunk" placeholder="z. B. Truppführer"></div>
+  <div class="full"><label for="wFarbe">Farbe</label><select id="wFarbe"></select></div>
+ </div>
+ <div class="err" id="wErr"></div>
+ <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" id="wCancel">Abbrechen</button><button class="pri" type="submit" id="wSave">Hinzufügen</button></div>
+</form></dialog>
+<dialog id="dlgG"><form id="gForm" method="dialog" novalidate>
+ <h3 id="gTitle" style="margin-top:0">Geräteart hinzufügen</h3>
+ <div class="grid g2">
+  <div><label for="gCsa">Schutz</label><select id="gCsa"><option value="0">Nur PA</option><option value="1">CSA + PA</option></select></div>
+  <div><label for="gDruck">Nenndruck</label><select id="gDruck"><option value="300">300 bar</option><option value="200">200 bar</option></select></div>
+  <div><label for="gArt">Druckart</label><select id="gArt"><option>Überdruck</option><option>Normaldruck</option></select></div>
+  <div><label for="gAnz">Flaschen</label><select id="gAnz"><option value="1">1 Flasche</option><option value="2">2 Flaschen</option></select></div>
+  <div><label for="gFl">Flaschenart</label><select id="gFl"><option value="">keine Angabe</option><option>Stahl</option><option>CFK</option><option>Nano</option></select></div>
+  <div><label for="gLuft">Luftmenge bei Nenndruck</label><input id="gLuft" type="number" inputmode="numeric" min="0" max="10000" step="100" placeholder="Liter, z. B. 1800" list="dlLuft"><datalist id="dlLuft"><option value="1200"><option value="1600"><option value="1800"><option value="2000"><option value="2400"><option value="3200"></datalist></div>
+  <div class="full"><label for="gName">Name</label><input id="gName"><div class="help" id="gNameHelp"></div></div>
+ </div>
+ <div class="err" id="gErr"></div>
+ <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" id="gCancel">Abbrechen</button><button class="pri" type="submit" id="gSave">Hinzufügen</button></div>
+</form></dialog>
 <dialog id="dlg"><p id="dlgMsg"></p><div class="row" style="justify-content:flex-end"><button id="dlgNo">Abbrechen</button><button class="pri" id="dlgYes">Löschen</button></div></dialog>
 
 <script>
@@ -249,8 +272,15 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const COLORS=[['#c4161c','Rot'],['#1d5fbf','Blau'],['#1f7a3a','Grün'],['#d97a00','Orange'],['#e6b800','Gelb'],['#6b3fa0','Violett'],['#3a3a3a','Grau']];
-const DEF_GERAETE=['PA 300bar Überdruck','CSA + PA 300bar Überdruck'];
-const isCSA=g=>/csa|chemikalienschutz/i.test(g||'');
+const DEF_GERAETE=[{name:'PA 300bar Überdruck',csa:false,druck:300,druckart:'Überdruck',anz:1,flasche:'',luft:''},{name:'CSA + PA 300bar Überdruck',csa:true,druck:300,druckart:'Überdruck',anz:1,flasche:'',luft:''}];
+const normG=g=>typeof g==='string'?{name:g}:g;
+const gObjs=()=>(S.profil.geraete?.length?S.profil.geraete:DEF_GERAETE).map(normG);
+const gByName=n=>gObjs().find(g=>g.name===n);
+const gAuto=o=>[o.csa?'CSA + PA':'PA',o.druck?o.druck+'bar':'',o.druckart||'',+o.anz===2?'2 Flaschen':'',o.flasche||'',o.luft?o.luft+' l':''].filter(Boolean).join(' ');
+const gInfo=o=>[o.csa===true?'CSA + PA':o.csa===false?'nur PA':'',o.druck?o.druck+' bar':'',o.druckart||'',+o.anz===2?'2 Flaschen':'',o.flasche||'',o.luft?(+o.luft).toLocaleString('de-DE')+' l Luft':''].filter(Boolean).join(' · ');
+const lPerBar=n=>{const o=gByName(n);return o&&+o.luft&&+o.druck?(+o.luft)/(+o.druck):0};
+const luftTxt=(n,used,min)=>{const k=lPerBar(n);if(!k||used<0)return '';const l=Math.round(used*k);return '≈ '+l.toLocaleString('de-DE')+' l'+(min?' · '+Math.round(l/min).toLocaleString('de-DE')+' l/min':'')};
+const isCSA=g=>{const o=gByName(g);return o&&typeof o.csa==='boolean'?o.csa:/csa|chemikalienschutz/i.test(g||'')};
 const schutz=x=>isCSA(x.geraet)?'CSA':'PA';
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const nowTime=()=>{const d=new Date();return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')};
@@ -278,7 +308,7 @@ function backupHint(){const last=ls.get('lastBackup',0);$('bkInfo').textContent=
 /* ---------- Ansicht ---------- */
 const wehrById=id=>S.wehren.find(w=>w.id===id);
 const sorted=()=>[...S.eins].sort((a,b)=>(b.datum+(b.zeit||'')).localeCompare(a.datum+(a.zeit||'')));
-const geraete=()=>S.profil.geraete?.length?S.profil.geraete:DEF_GERAETE;
+const geraete=()=>gObjs().map(g=>g.name);
 const ART_COL={'Einsatz':'var(--red)','Einsatzübung':'#1d5fbf','Belastungsübung':'#6b3fa0'};
 
 function validity(dateStr,months,label,isUntil){
@@ -324,7 +354,7 @@ function renderList(){
    <div><span class="tag" style="background:${ART_COL[x.art]||'var(--red)'}">${esc(x.art)}</span><span class="kw">${esc(x.kw)}</span>
    <div class="meta">${x.nr?'Nr. '+esc(x.nr)+' · ':''}${fmtD(x.datum)}${x.zeit?' · '+esc(x.zeit)+' Uhr':''} · ${esc(x.ort)}</div>
    <div class="meta">${esc(w?.name||'Feuerwehr gelöscht')}</div><div class="meta">${esc(x.geraet)}</div>${x.el||x.al?`<div class="meta">${x.el?'EL: '+esc(x.el):''}${x.el&&x.al?' · ':''}${x.al?'AL: '+esc(x.al):''}</div>`:''}${truppLine(x)?`<div class="meta">${esc(truppLine(x))}</div>`:''}</div>
-   <div class="nums">${esc(x.dauer)} min<small>${esc(x.p1)} → ${esc(x.p2)} bar (−${used})</small></div>
+   <div class="nums">${esc(x.dauer)} min<small>${esc(x.p1)} → ${esc(x.p2)} bar (−${used})</small>${luftTxt(x.geraet,used,+x.dauer)?`<small>${esc(luftTxt(x.geraet,used,+x.dauer))}</small>`:''}</div>
    <div class="bar">${gauge(+x.p1,+x.p2)}</div>
    ${x.notiz?`<div class="meta full" style="grid-column:1/-1">${esc(x.notiz)}</div>`:''}
    <div class="act"><button class="link" data-edit="${esc(x.id)}">Bearbeiten</button><button class="link" data-copy="${esc(x.id)}">Als Vorlage</button><button class="link" data-del="${esc(x.id)}">Löschen</button></div>
@@ -415,11 +445,11 @@ function calc(){
  const p1=+$('iP1').value,p2=$('iP2').value===''?null:+$('iP2').value,d=+$('iDauer').value;
  const g=$('calcBar');g.querySelector('u').style.width=((p2??p1)/330*100)+'%';g.querySelector('i').style.left=((p2??p1)/330*100)+'%';g.querySelector('i').style.width=Math.max(0,(p1-(p2??p1))/330*100)+'%';
  if(p2==null||!p1){$('calc').textContent='–';return}
- const u=p1-p2;$('calc').textContent=u<0?'Enddruck höher als Anfangsdruck':u+' bar'+(d?' · '+(u/d).toLocaleString('de-DE',{maximumFractionDigits:1})+' bar/min':'');
+ const u=p1-p2,lt=luftTxt($('iGeraet').value,u,d);$('calc').textContent=u<0?'Enddruck höher als Anfangsdruck':u+' bar'+(d?' · '+(u/d).toLocaleString('de-DE',{maximumFractionDigits:1})+' bar/min':'')+(lt?' · '+lt:'');
 }
 ['iP1','iP2','iDauer'].forEach(i=>$(i).addEventListener('input',calc));
 $('iTF').addEventListener('change',tfLabel);
-$('iGeraet').addEventListener('change',gHint);
+$('iGeraet').addEventListener('change',()=>{gHint();calc()});
 
 $('form').addEventListener('submit',async ev=>{
  ev.preventDefault();
@@ -445,7 +475,7 @@ document.addEventListener('click',async ev=>{
  if(t.dataset.del){const x=S.eins.find(e=>e.id===t.dataset.del);if(!x)return;
   if(!await ask(`${x.art} „${x.kw}“ vom ${fmtD(x.datum)} wirklich löschen?`,'Endgültig löschen'))return;
   await store.del('eins',x.id);undo=()=>store.put('eins',x);toast('Eintrag „'+x.kw+'“ gelöscht',true)}
- if(t.dataset.wedit){const w=wehrById(t.dataset.wedit);S.editWehr=w.id;$('wName').value=w.name;$('wFunk').value=w.funk||'';$('wFarbe').value=w.farbe;$('wSave').textContent='Änderungen speichern';$('wCancel').hidden=false;$('wName').focus()}
+ if(t.dataset.wedit){openW(wehrById(t.dataset.wedit))}
  if(t.dataset.wdel){const w=wehrById(t.dataset.wdel);const n=S.eins.filter(e=>e.wehr===w.id).length;
   if(await ask(n?`„${w.name}“ löschen? ${n} Einträge bleiben erhalten, sind dann aber keiner Feuerwehr mehr zugeordnet.`:`„${w.name}“ löschen?`)){await store.del('wehren',w.id);undo=()=>store.put('wehren',w);toast('Feuerwehr gelöscht',true)}}
 });
@@ -455,10 +485,12 @@ $('xZeit').addEventListener('change',xSummary);
 
 /* ---------- Einstellungen ---------- */
 $('wFarbe').innerHTML=COLORS.map(([c,n])=>`<option value="${c}">${n}</option>`).join('');
-function resetWehr(){S.editWehr=null;$('wName').value='';$('wFunk').value='';$('wFarbe').value=COLORS[S.wehren.length%COLORS.length][0];$('wSave').textContent='Feuerwehr hinzufügen';$('wCancel').hidden=true}
-$('wForm').addEventListener('submit',async ev=>{ev.preventDefault();const name=$('wName').value.trim();if(!name){$('wName').focus();return}
- const w={id:S.editWehr||uid(),name,funk:$('wFunk').value.trim(),farbe:$('wFarbe').value};const e=!!S.editWehr;resetWehr();await store.put('wehren',w);toast(e?'Feuerwehr geändert':'Feuerwehr angelegt')});
-$('wCancel').addEventListener('click',resetWehr);
+function openW(w){S.editWehr=w?.id||null;$('wTitle').textContent=w?'Feuerwehr bearbeiten':'Feuerwehr hinzufügen';$('wSave').textContent=w?'Speichern':'Hinzufügen';
+ $('wName').value=w?.name||'';$('wFunk').value=w?.funk||'';$('wFarbe').value=w?.farbe||COLORS[S.wehren.length%COLORS.length][0];$('wErr').textContent='';$('dlgW').showModal();if(!w)$('wName').focus()}
+$('wAdd').addEventListener('click',()=>openW(null));
+$('wForm').addEventListener('submit',async ev=>{ev.preventDefault();const name=$('wName').value.trim();if(!name){$('wErr').textContent='Bitte einen Namen eingeben.';$('wName').focus();return}
+ const w={id:S.editWehr||uid(),name,funk:$('wFunk').value.trim(),farbe:$('wFarbe').value};const e=!!S.editWehr;S.editWehr=null;$('dlgW').close();await store.put('wehren',w);toast(e?'Feuerwehr geändert':'Feuerwehr angelegt')});
+$('wCancel').addEventListener('click',()=>{S.editWehr=null;$('dlgW').close()});
 const saveProfil=async(patch,msg)=>{await store.profil({...S.profil,...patch});toast(msg)};
 $('btnProfil').addEventListener('click',()=>saveProfil({name:$('sName').value.trim(),g26:$('sG26').value,unt:$('sUnt').value},'Daten gespeichert'));
 const pick=()=>$('logoFile').click();
@@ -473,22 +505,44 @@ $('logoFile').addEventListener('change',async ev=>{const f=ev.target.files[0];ev
 function gHint(){const v=$('iGeraet').value;$('gHint').textContent=(v?(isCSA(v)?'Erkannt: CSA-Einsatz':'Erkannt: PA-Einsatz')+' · ':'')+'Liste bearbeiten unter Einstellungen → Gerätearten'}
 function setGeraet(v){const sel=$('iGeraet');const list=geraete();const opts=v&&!list.includes(v)?[...list,v]:list;
  sel.innerHTML=opts.map(o=>`<option value="${esc(o)}">${esc(o)}${list.includes(o)?'':' (nicht mehr in der Liste)'}</option>`).join('');sel.value=v&&opts.includes(v)?v:(list[0]||'');gHint()}
-function renderGeraete(){const g=geraete();
- $('gList').innerHTML=g.map((v,i)=>`<div class="gi"><span>${esc(v)}</span><div class="row"><button class="link" data-gup="${i}" aria-label="Nach oben" ${i?'':'disabled'}>↑</button><button class="link" data-gdn="${i}" aria-label="Nach unten" ${i<g.length-1?'':'disabled'}>↓</button><button class="link" data-gdel="${i}">Löschen</button></div></div>`).join('')||'<div class="empty">Keine Gerätearten. Füge unten eine hinzu.</div>';
+function renderGeraete(){const g=gObjs();
+ $('gList').innerHTML=g.map((o,i)=>{const n=S.eins.filter(x=>x.geraet===o.name).length;const info=[gInfo(o),n?n+(n===1?' Eintrag':' Einträge'):''].filter(Boolean).join(' · ');
+  return `<div class="gi"><b>${esc(o.name)}</b>${info?`<div class="help">${esc(info)}</div>`:''}<div class="row"><button class="link" data-gup="${i}" aria-label="Nach oben" ${i?'':'disabled'}>↑</button><button class="link" data-gdn="${i}" aria-label="Nach unten" ${i<g.length-1?'':'disabled'}>↓</button><button class="link" data-gedit="${i}">Bearbeiten</button><button class="link" data-gdel="${i}">Löschen</button></div></div>`}).join('')||'<div class="empty">Keine Gerätearten. Füge eine hinzu.</div>';
  setGeraet($('iGeraet').value)}
 const saveG=(g,msg)=>saveProfil({geraete:g},msg);
-$('gForm').addEventListener('submit',ev=>{ev.preventDefault();const v=$('gNew').value.trim();if(!v)return;const g=geraete();if(g.includes(v)){toast('Gibt es schon');return}$('gNew').value='';saveG([...g,v],'Geräteart hinzugefügt')});
-$('gList').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;const g=[...geraete()];
+let gManual=false;
+function gRead(){return {csa:$('gCsa').value==='1',druck:+$('gDruck').value,druckart:$('gArt').value,anz:+$('gAnz').value,flasche:$('gFl').value,luft:$('gLuft').value?+$('gLuft').value:''}}
+function gSync(){if(!gManual)$('gName').value=gAuto(gRead());
+ $('gNameHelp').innerHTML=gManual?'Eigener Name. <button type="button" class="link" id="gAutoBtn" style="min-height:0;padding:0">Wieder automatisch</button>':'Wird aus den Angaben erzeugt. Du kannst ihn überschreiben.'}
+function openG(i){const o=i==null?{csa:false,druck:300,druckart:'Überdruck',anz:1,flasche:'',luft:''}:gObjs()[i];S.editG=i;
+ $('gTitle').textContent=i==null?'Geräteart hinzufügen':'Geräteart bearbeiten';$('gSave').textContent=i==null?'Hinzufügen':'Speichern';
+ $('gCsa').value=(typeof o.csa==='boolean'?o.csa:isCSA(o.name))?'1':'0';$('gDruck').value=String(o.druck||300);$('gArt').value=o.druckart||'Überdruck';$('gAnz').value=String(o.anz||1);$('gFl').value=o.flasche||'';$('gLuft').value=o.luft||'';
+ gManual=i!=null&&o.name!==gAuto({...gRead()});$('gName').value=i==null?'':o.name;gSync();$('gErr').textContent='';$('dlgG').showModal()}
+['gCsa','gDruck','gArt','gAnz','gFl','gLuft'].forEach(id=>$(id).addEventListener('input',gSync));
+$('gName').addEventListener('input',()=>{gManual=$('gName').value.trim()!==gAuto(gRead());gSync()});
+$('gNameHelp').addEventListener('click',ev=>{if(ev.target.id==='gAutoBtn'){gManual=false;gSync()}});
+$('gAdd').addEventListener('click',()=>openG(null));
+$('gCancel').addEventListener('click',()=>$('dlgG').close());
+$('gForm').addEventListener('submit',async ev=>{ev.preventDefault();const name=$('gName').value.trim();
+ if(!name){$('gErr').textContent='Bitte einen Namen eingeben.';return}
+ const list=gObjs().map(o=>({...o}));const i=S.editG;
+ if(list.some((o,k)=>o.name===name&&k!==i)){$('gErr').textContent='Diese Geräteart gibt es schon.';return}
+ const obj={name,...gRead()};const old=i==null?null:list[i].name;
+ if(i==null)list.push(obj);else list[i]=obj;
+ $('dlgG').close();await saveG(list,i==null?'Geräteart hinzugefügt':'Geräteart gespeichert');
+ if(old&&old!==name){const hit=S.eins.filter(x=>x.geraet===old);for(const x of hit)await store.put('eins',{...x,geraet:name});if(hit.length)toast(hit.length+(hit.length===1?' Eintrag':' Einträge')+' auf den neuen Namen umgestellt')}});
+$('gList').addEventListener('click',ev=>{const t=ev.target.closest('button');if(!t)return;const g=gObjs().map(o=>({...o}));
+ if(t.dataset.gedit){openG(+t.dataset.gedit)}
  if(t.dataset.gup){const i=+t.dataset.gup;[g[i-1],g[i]]=[g[i],g[i-1]];saveG(g,'Reihenfolge gespeichert')}
  if(t.dataset.gdn){const i=+t.dataset.gdn;[g[i+1],g[i]]=[g[i],g[i+1]];saveG(g,'Reihenfolge gespeichert')}
- if(t.dataset.gdel){const i=+t.dataset.gdel;const old=[...g];g.splice(i,1);store.profil({...S.profil,geraete:g}).then(()=>{undo=()=>store.profil({...S.profil,geraete:old});toast('„'+old[i]+'“ gelöscht. Bestehende Einsätze behalten sie.',true)})}});
+ if(t.dataset.gdel){const i=+t.dataset.gdel;const old=g.map(o=>({...o}));g.splice(i,1);store.profil({...S.profil,geraete:g}).then(()=>{undo=()=>store.profil({...S.profil,geraete:old});toast('„'+old[i].name+'“ gelöscht. Bestehende Einsätze behalten sie.',true)})}});
 
 /* ---------- Export ---------- */
 const PDF_LIBS=[['lib/jspdf.umd.min.js','https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js','https://unpkg.com/jspdf@4.2.1/dist/jspdf.umd.min.js'],['lib/jspdf.plugin.autotable.min.js','https://cdn.jsdelivr.net/npm/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js','https://unpkg.com/jspdf-autotable@5.0.9/dist/jspdf.plugin.autotable.min.js']];
 function csv(rows=sorted().reverse()){
- const h=['Datum','Uhrzeit','Feuerwehr','Art','PA/CSA','Einsatznummer','Einsatzstichwort','Ort','Einsatzleiter','Abschnittsleiter','Funktion','Truppführer','Trupppartner','Geräteart','Anfangsdruck bar','Enddruck bar','Verbrauch bar','Einsatzzeit min','Bemerkung'];
+ const h=['Datum','Uhrzeit','Feuerwehr','Art','PA/CSA','Einsatznummer','Einsatzstichwort','Ort','Einsatzleiter','Abschnittsleiter','Funktion','Truppführer','Trupppartner','Geräteart','Anfangsdruck bar','Enddruck bar','Verbrauch bar','Luftverbrauch l','Einsatzzeit min','Bemerkung'];
  const q=v=>{v=String(v??'');if(/^[=+\-@]/.test(v))v="'"+v;return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
- return '﻿'+[h,...rows.map(x=>[fmtD(x.datum),x.zeit,wehrById(x.wehr)?.name||'',x.art,schutz(x),x.nr||'',x.kw,x.ort,x.el||'',x.al||'',x.tf===true?'Truppführer':x.tf===false?'Truppmann':'',x.tf===false?x.t1||'':x.tf===true?'selbst':'',(x.tf===false?[x.t2]:[x.t1,x.t2]).filter(Boolean).join(', '),x.geraet,x.p1,x.p2,x.p1-x.p2,x.dauer,x.notiz])].map(r=>r.map(q).join(';')).join('\r\n');
+ return '﻿'+[h,...rows.map(x=>[fmtD(x.datum),x.zeit,wehrById(x.wehr)?.name||'',x.art,schutz(x),x.nr||'',x.kw,x.ort,x.el||'',x.al||'',x.tf===true?'Truppführer':x.tf===false?'Truppmann':'',x.tf===false?x.t1||'':x.tf===true?'selbst':'',(x.tf===false?[x.t2]:[x.t1,x.t2]).filter(Boolean).join(', '),x.geraet,x.p1,x.p2,x.p1-x.p2,lPerBar(x.geraet)?Math.round((x.p1-x.p2)*lPerBar(x.geraet)):'',x.dauer,x.notiz])].map(r=>r.map(q).join(';')).join('\r\n');
 }
 function saveFile(name,blob){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 async function shareOrSave(name,blob){const f=new File([blob],name,{type:blob.type});
@@ -591,7 +645,7 @@ function ask(msg,yes){return new Promise(r=>{const d=$('dlg');$('dlgMsg').textCo
 
 /* ---------- Start ---------- */
 if(!location.hash){const v=ls.get('view','einsaetze');if(v!=='neu')history.replaceState(null,'','#'+v)}
-resetWehr();renderAll();show();
+renderAll();show();
 /* ---------- Installieren ---------- */
 {
  const UA=navigator.userAgent;

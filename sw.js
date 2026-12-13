@@ -1,5 +1,5 @@
 // Atemschutzpass – Offline-Speicher. Bei neuer Version VERSION erhöhen.
-const VERSION = 'asp-v19';
+const VERSION = 'asp-v20';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 const EXTRA = ['./lib/jspdf.umd.min.js', './lib/jspdf.plugin.autotable.min.js']; // PDF-Export, optional
 
