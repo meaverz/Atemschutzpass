@@ -92,6 +92,13 @@ button.link{background:none;border:0;color:var(--red2);padding:6px 8px;min-heigh
 .chk{display:flex;align-items:center;gap:10px;font-size:16px;font-weight:600;min-height:44px;cursor:pointer}
 .chk input{width:22px;height:22px;min-height:0;margin:0;accent-color:var(--red)}
 .checks2{display:flex;flex-wrap:wrap;gap:4px 18px}
+button.chip{background:none;min-height:0;line-height:inherit;cursor:pointer}
+.frl{display:grid;gap:0;margin:4px 0 0}.frl>div{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.frl b{font-size:16px}.frl small{grid-column:2;color:var(--mute);font-size:13px}.frl .st{grid-column:2;font-weight:600;font-size:15px}.frl .st.ok{color:var(--ok)}.frl .st.warn{color:var(--warn)}.frl .st.bad{color:var(--bad)}.frl .st.none{color:var(--mute)}
+.wd{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.akh{font-family:"Barlow Condensed",Barlow,sans-serif;font-size:22px;font-weight:700;margin:10px 0 2px}
+.akr{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 12px;align-items:start;padding:6px 0;border-top:1px solid var(--line)}
+.akr>b{padding-top:11px;line-height:1.2}
+.akc{flex-direction:column;gap:0}
 .checks2 .chk{font-weight:500}
 .xsum{margin:22px 0 16px;padding:14px 16px;border-radius:10px;background:var(--panel);display:flex;flex-wrap:wrap;gap:8px 28px}
 .xsum b{display:block;font-family:"Barlow Condensed";font-size:30px;line-height:1}
@@ -241,12 +248,17 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
 
 <button id="btnNew" class="fab" aria-label="Neuen Einsatz anlegen" title="Neuer Einsatz"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M12 4v16M4 12h16" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button>
 <div id="toast" hidden role="status"><span id="toastMsg"></span><button id="toastUndo" hidden>Rückgängig</button></div>
+<dialog id="dlgF"><h3 id="frTitle" style="margin-top:0"></h3><p class="help" style="margin:0">Fristen je Feuerwehr, die zuerst ablaufende oben.</p><div class="frl" id="frList"></div>
+ <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="pri" id="frClose">Schließen</button></div></dialog>
 <dialog id="dlgW"><form id="wForm" method="dialog" novalidate>
  <h3 id="wTitle" style="margin-top:0">Feuerwehr hinzufügen</h3>
  <div class="grid">
   <div class="full"><label for="wName">Name der Feuerwehr</label><input id="wName" placeholder="z. B. FF Musterstadt, LZ Nord"></div>
   <div class="full"><label for="wFunk">Funktion / Einheit (optional)</label><input id="wFunk" placeholder="z. B. Truppführer"></div>
   <div class="full"><label for="wFarbe">Farbe</label><select id="wFarbe"></select></div>
+  <div class="full"><div class="akh">Anerkennung Intervalle</div><p class="help" style="margin:0 0 6px">Was diese Wehr für ihre Fristen anerkennt. Eigene Einsätze und Übungen zählen immer.</p>
+   <div class="akr"><b>Einsatz / Einsatzübung</b><div class="checks2 akc" id="wAkUe"></div></div>
+   <div class="akr"><b>Belastungsübung</b><div class="checks2 akc" id="wAkBel"></div></div></div>
  </div>
  <div class="err" id="wErr"></div>
  <div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" id="wCancel">Abbrechen</button><button class="pri" type="submit" id="wSave">Hinzufügen</button></div>
@@ -319,16 +331,27 @@ const sorted=()=>[...S.eins].sort((a,b)=>(b.datum+(b.zeit||'')).localeCompare(a.
 const geraete=()=>gObjs().map(g=>g.name);
 const ART_COL={'Einsatz':'var(--red)','Einsatzübung':'#1d5fbf','Belastungsübung':'#6b3fa0'};
 
-function validity(dateStr,months,label,isUntil){
- if(!dateStr)return `<span class="chip none">${label}: nicht eingetragen</span>`;
+function validity(dateStr,months,label,isUntil,pre='',fi=null){
+ const tg=fi==null?'span':'button',at=fi==null?'':` type="button" data-fr="${fi}" aria-haspopup="dialog"`;
+ if(!dateStr)return `<${tg} class="chip none"${at}>${pre}${label}: nicht eingetragen</${tg}>`;
  let until=parseD(dateStr);if(!isUntil){until=new Date(until);until.setMonth(until.getMonth()+months)}
  const days=Math.round((until-parseD(today()))/864e5);
  const cls=days<0?'bad':days<=60?'warn':'ok';
  const txt=days<0?'abgelaufen seit '+fmtD(ymd(until)):'gültig bis '+fmtD(ymd(until));
- return `<span class="chip ${cls}">${label}: ${txt}</span>`;
+ return `<${tg} class="chip ${cls}"${at}>${pre}${label}: ${txt}</${tg}>`;
 }
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 
+// Fristen je Wehr: zählt ein Eintrag für Wehr w? (eigene immer, sonst laut Anerkennung)
+const akOf=(w,k)=>w?.anerk?.[k]??'all';
+const zaehlt=(w,k,x)=>{if(x.wehr===w.id)return true;const a=akOf(w,k);return a==='all'||(Array.isArray(a)&&a.includes(x.wehr))};
+const P_BEL=x=>x.art==='Belastungsübung';
+const P_UE=csa=>x=>(x.art==='Einsatzübung'||x.art==='Einsatz')&&!isFilter(x.geraet)&&isCSA(x.geraet)===csa;
+// liefert die als nächstes ablaufende Frist über alle (bzw. die angegebenen) Wehren; ids = betroffene Wehren, leer wenn alle gleich
+function frist(pred,k,ws=S.wehren){const all=sorted().filter(pred);if(ws.length<2)return {d:(ws.length?all.find(x=>zaehlt(ws[0],k,x)):all[0])?.datum||null,ids:[]};
+ const per=ws.map(w=>({id:w.id,d:all.find(x=>zaehlt(w,k,x))?.datum||''}));const m=per.reduce((a,p)=>p.d<a?p.d:a,per[0].d);
+ const ids=per.filter(p=>p.d===m).map(p=>p.id);return {d:m||null,ids:ids.length<ws.length?ids:[],per}}
+const wDots=ids=>ids.map(id=>{const w=wehrById(id);return `<i class="wd" title="${esc(w?.name||'')}" style="background:${esc(w?.farbe||'#999')}"></i>`}).join('');
 const lastUe=csa=>sorted().find(x=>(x.art==='Einsatzübung'||x.art==='Einsatz')&&!isFilter(x.geraet)&&isCSA(x.geraet)===csa);
 function renderPass(){
  const lg=typeof S.profil.logo==='string'&&/^data:image\/(png|jpeg|webp);base64,/.test(S.profil.logo)?S.profil.logo:'';
@@ -342,7 +365,7 @@ function renderPass(){
  const eP=e.filter(x=>!noP(x)),bar=eP.reduce((s,x)=>s+Math.max(0,x.p1-x.p2),0),minP=eP.reduce((s,x)=>s+(+x.dauer||0),0);
  $('sAvg').textContent=minP?(bar/minP).toLocaleString('de-DE',{maximumFractionDigits:1}):'–';
  const lastBel=sorted().find(x=>x.art==='Belastungsübung');
- $('checks').innerHTML=validity(S.profil.g26,0,'G 26.3',true)+validity(lastBel?.datum,12,'Belastungsübung',false)+validity(lastUe(false)?.datum,12,'Einsatzübung PA',false)+validity(lastUe(true)?.datum,12,'Einsatzübung CSA',false)+validity(S.profil.unt,12,'Unterweisung',false);
+ $('checks').innerHTML=validity(S.profil.g26,0,'G 26.3',true)+[[P_BEL,'bel','Belastungsübung'],[P_UE(false),'ue','Einsatzübung PA'],[P_UE(true),'ue','Einsatzübung CSA']].map(([p,k,l],i)=>{const f=frist(p,k);(S.fr||=[])[i]={l,per:f.per};return validity(f.d,12,l,false,wDots(f.ids),f.ids.length?i:null)}).join('')+validity(S.profil.unt,12,'Unterweisung',false);
 }
 
 function gauge(p1,p2){const a=Math.min(p1,330)/330*100,b=Math.min(p2,330)/330*100;return `<div class="gauge" title="${esc(p1)} → ${esc(p2)} bar"><u style="width:${b}%"></u><i style="left:${b}%;width:${Math.max(0,a-b)}%"></i></div>`}
@@ -494,10 +517,21 @@ $('xZeit').addEventListener('change',xSummary);
 /* ---------- Einstellungen ---------- */
 $('wFarbe').innerHTML=COLORS.map(([c,n])=>`<option value="${c}">${n}</option>`).join('');
 function openW(w){S.editWehr=w?.id||null;$('wTitle').textContent=w?'Feuerwehr bearbeiten':'Feuerwehr hinzufügen';$('wSave').textContent=w?'Speichern':'Hinzufügen';
- $('wName').value=w?.name||'';$('wFunk').value=w?.funk||'';$('wFarbe').value=w?.farbe||COLORS[S.wehren.length%COLORS.length][0];$('wErr').textContent='';$('dlgW').showModal();if(!w)$('wName').focus()}
+ $('wName').value=w?.name||'';$('wFunk').value=w?.funk||'';akRender('ue','wAkUe',w);akRender('bel','wAkBel',w);$('wFarbe').value=w?.farbe||COLORS[S.wehren.length%COLORS.length][0];$('wErr').textContent='';$('dlgW').showModal();if(!w)$('wName').focus()}
+function akRender(k,el,w){const a=w?akOf(w,k):'all',all=a==='all',others=S.wehren.filter(o=>o.id!==w?.id);
+ $(el).innerHTML=`<label class="chk"><input type="checkbox" data-ak="${k}" value="all" ${all?'checked':''}>Alle</label>`+others.map(o=>`<label class="chk"><input type="checkbox" data-ak="${k}" value="${esc(o.id)}" ${all||a.includes(o.id)?'checked':''} ${all?'disabled':''}><span class="dot" style="width:12px;height:12px;background:${esc(o.farbe)}"></span>${esc(o.name)}</label>`).join('')+(others.length?'':'<p class="help" style="margin:0">Noch keine anderen Wehren angelegt.</p>')}
+function akRead(k){const b=[...$('dlgW').querySelectorAll(`[data-ak="${k}"]`)];return b[0].checked?'all':b.slice(1).filter(i=>i.checked).map(i=>i.value)}
+$('dlgW').addEventListener('change',ev=>{const t=ev.target;if(t.dataset.ak&&t.value==='all')$('dlgW').querySelectorAll(`[data-ak="${t.dataset.ak}"]:not([value="all"])`).forEach(i=>{i.disabled=t.checked;i.checked=t.checked})});
 $('wAdd').addEventListener('click',()=>openW(null));
+
+const fStat=d=>{if(!d)return ['none','nicht eingetragen'];const u=parseD(d);u.setMonth(u.getMonth()+12);const days=Math.round((u-parseD(today()))/864e5);return [days<0?'bad':days<=60?'warn':'ok',(days<0?'abgelaufen seit ':'gültig bis ')+fmtD(ymd(u)),u]};
+$('checks').addEventListener('click',ev=>{const t=ev.target.closest('[data-fr]');if(!t)return;const f=S.fr[+t.dataset.fr];if(!f?.per)return;
+ $('frTitle').textContent=f.l;
+ $('frList').innerHTML=[...f.per].sort((a,b)=>a.d.localeCompare(b.d)).map(p=>{const w=wehrById(p.id),[c,txt]=fStat(p.d);return `<div><span class="dot" style="width:14px;height:14px;background:${esc(w?.farbe||'#999')}"></span><b>${esc(w?.name||'')}</b><span class="st ${c}">${txt}</span>${p.d?`<small>zuletzt anerkannt am ${fmtD(p.d)}</small>`:''}</div>`}).join('');
+ $('dlgF').showModal()});
+$('frClose').addEventListener('click',()=>$('dlgF').close());
 $('wForm').addEventListener('submit',async ev=>{ev.preventDefault();const name=$('wName').value.trim();if(!name){$('wErr').textContent='Bitte einen Namen eingeben.';$('wName').focus();return}
- const w={id:S.editWehr||uid(),name,funk:$('wFunk').value.trim(),farbe:$('wFarbe').value};const e=!!S.editWehr;S.editWehr=null;$('dlgW').close();await store.put('wehren',w);toast(e?'Feuerwehr geändert':'Feuerwehr angelegt')});
+ const w={id:S.editWehr||uid(),name,funk:$('wFunk').value.trim(),farbe:$('wFarbe').value,anerk:{ue:akRead('ue'),bel:akRead('bel')}};const e=!!S.editWehr;S.editWehr=null;$('dlgW').close();await store.put('wehren',w);toast(e?'Feuerwehr geändert':'Feuerwehr angelegt')});
 $('wCancel').addEventListener('click',()=>{S.editWehr=null;$('dlgW').close()});
 const saveProfil=async(patch,msg)=>{await store.profil({...S.profil,...patch});toast(msg)};
 $('btnProfil').addEventListener('click',()=>saveProfil({name:$('sName').value.trim(),g26:$('sG26').value,unt:$('sUnt').value},'Daten gespeichert'));
@@ -626,7 +660,7 @@ async function makePdf(rows){
  doc.text(pdfT('Zeitraum: '+xRange()[2]+'   ·   Erstellt am '+fmtD(today())),x0,36);
  let y=46;
  const lastBel=sorted().find(x=>x.art==='Belastungsübung');
- const nw=[['G 26.3',nwText(S.profil.g26,0,true)],['Belastungsübung',nwText(lastBel?.datum,12,false)],['Einsatzübung PA',nwText(lastUe(false)?.datum,12,false)],['Einsatzübung CSA',nwText(lastUe(true)?.datum,12,false)],['Unterweisung',nwText(S.profil.unt,12,false)]];
+ const nw=[['G 26.3',nwText(S.profil.g26,0,true)],...[[P_BEL,'bel','Belastungsübung'],[P_UE(false),'ue','Einsatzübung PA'],[P_UE(true),'ue','Einsatzübung CSA']].map(([p,k,l])=>{const f=frist(p,k,S.wehren.filter(w=>!XS.noWehr.has(w.id)));return [l,nwText(f.d,12,false)+(f.ids.length?' ('+f.ids.map(id=>wehrById(id)?.name||'').join(', ')+')':'')]}),['Unterweisung',nwText(S.profil.unt,12,false)]];
  const min=rows.reduce((s,x)=>s+(+x.dauer||0),0);
  const st=[['Einträge',rows.length],['Minuten',min.toLocaleString('de-DE')],['Einsätze',rows.filter(x=>x.art==='Einsatz').length],['Einsatzübungen',rows.filter(x=>x.art==='Einsatzübung').length],['Belastungsübungen',rows.filter(x=>x.art==='Belastungsübung').length],['unter CSA',rows.filter(x=>isCSA(x.geraet)).length],['als Truppführer',rows.filter(x=>x.tf===true).length]];
  const colW=(W-2*M)/st.length;

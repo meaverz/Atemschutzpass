@@ -37,10 +37,12 @@ Tippe oben auf **Einstellungen**.
 Tippe danach auf **„Meine Daten speichern“**.
 
 **Logo**
-Du kannst das rote Schild oben links durch ein eigenes Bild ersetzen, zum Beispiel das Wappen deiner Feuerwehr. Tipp dazu einfach auf das Logo oder nutze **„Bild auswählen“**.
+Du kannst das Logo oben rechts durch ein eigenes Bild ersetzen, zum Beispiel das Wappen deiner Feuerwehr. Tipp dazu einfach auf das Logo oder nutze **„Bild auswählen“**.
 
 **Feuerwehren**
 Tippe auf **„+ Feuerwehr hinzufügen“**. Im Fenster gibst du den Namen, optional deine Funktion und eine Farbe an. Die Farbe erscheint später als Rand an jedem Einsatz dieser Wehr. Mit **Bearbeiten** änderst du eine Feuerwehr nachträglich.
+
+Unter **Anerkennung Intervalle** legst du fest, welche Übungen anderer Wehren diese Wehr für ihre Fristen anerkennt, getrennt für **Einsatz / Einsatzübung** und **Belastungsübung**. „Alle“ bedeutet: Übungen jeder Wehr zählen, auch von Wehren, die du später anlegst. Nimmst du den Haken bei „Alle“ raus, wählst du einzelne Wehren aus. Eigene Einsätze und Übungen zählen immer. Neu angelegte Wehren erkennen zunächst alle an.
 
 **Gerätearten**
 Hier stehen die Geräte, die du beim Erfassen auswählen kannst. Am Anfang sind das „PA 300bar Überdruck“ und „CSA + PA 300bar Überdruck“. Ihre Namen entstehen wie bei jeder Geräteart automatisch aus den Angaben.
@@ -108,6 +110,8 @@ Die Farben bedeuten:
 - 🟡 **Gelb**: läuft in weniger als 60 Tagen ab
 - 🔴 **Rot**: abgelaufen
 - ⚪ **Grau**: noch nichts eingetragen
+
+Bei mehreren Feuerwehren läuft im Hintergrund für jede Wehr eine eigene Frist, je nachdem, was sie anerkennt. Oben siehst du immer die Frist, die als Nächstes abläuft. Gilt sie nur für bestimmte Wehren, steht davor ein Punkt in der Farbe dieser Wehr. Tippst du auf eine so markierte Frist, öffnet sich eine Liste mit den Fristen aller Wehren, die zuerst ablaufende oben. Im PDF steht der Name der Wehr in Klammern dahinter. Dort zählen nur die Wehren, die du beim Export ausgewählt hast.
 
 ---
 
