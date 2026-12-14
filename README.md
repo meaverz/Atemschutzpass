@@ -86,7 +86,7 @@ In der Liste **Einsätze** unten rechts auf das rote **+** tippen.
 
 Tippe dann auf **Speichern**.
 
-**In der Liste** siehst du pro Eintrag nur das Wichtigste: Art, Stichwort, Einsatznummer, Datum, Uhrzeit, Ort, Feuerwehr sowie rechts Einsatzzeit und Verbrauch. **Tippst du auf einen Eintrag**, öffnet sich die Detailansicht mit allen Angaben, also auch Geräteart, Einsatzleiter, Trupp, Druckbalken und Bemerkung. Dort kannst du den Eintrag:
+**In der Liste** siehst du pro Eintrag nur das Wichtigste: Art, Stichwort, Datum und Uhrzeit, Ort, Feuerwehr sowie rechts Einsatzzeit und Verbrauch. **Tippst du auf einen Eintrag**, öffnet sich seine Detailseite mit allen Angaben, also auch Einsatznummer, Geräteart, Einsatzleiter, Trupp, Druckbalken und Bemerkung. Zurück zur Liste kommst du mit **„← Zurück zur Liste“** oder mit der Zurück-Taste bzw. Zurück-Geste deines Handys. Auf der Detailseite kannst du den Eintrag:
 - **Bearbeiten**
 - **Als Vorlage** nutzen: Ein neuer Eintrag wird mit denselben Angaben vorausgefüllt, praktisch bei Übungen
 - **Löschen**: Du musst das Löschen erst bestätigen. Direkt danach kannst du es noch mit **Rückgängig** zurücknehmen
