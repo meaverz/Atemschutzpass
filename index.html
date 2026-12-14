@@ -78,7 +78,8 @@ button.link{background:none;border:0;color:var(--red2);padding:6px 8px;min-heigh
 .item{border:1px solid var(--line);border-left:6px solid #999;border-radius:10px;padding:9px 12px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;cursor:pointer}
 .item:active{background:var(--panel)}
 .item .tag{font-size:12px;padding:0 7px;margin:0}.item .kw{display:block;line-height:1.2;margin-top:3px}
-#v-eintrag{scroll-margin-top:64px}#eHead h2{margin:8px 0 0}
+body.detail>header,body.detail>nav,body.detail #inst,body.detail #status{display:none!important}
+.ebar{position:sticky;top:0;z-index:5;background:var(--bg);padding-top:env(safe-area-inset-top);margin:-8px 0 4px;border-bottom:1px solid var(--line)}.ebar button{padding-left:0}#eHead h2{margin:8px 0 0}
 .dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 14px;margin:12px 0 6px;font-size:15px}.dl dt{color:var(--mute)}.dl dd{margin:0;font-weight:500;overflow-wrap:anywhere}
 .dact{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-top:16px}
 .item .kw{font-weight:700;font-size:18px}
@@ -171,7 +172,7 @@ dialog::backdrop{background:rgba(0,0,0,.5)}
  </section>
 
  <section id="v-eintrag" hidden>
-  <button type="button" class="link" id="eBack" style="padding-left:0">← Zurück zur Liste</button>
+  <div class="ebar"><button type="button" class="link" id="eBack">← Zurück zur Liste</button></div>
   <div id="eHead"></div><dl class="dl" id="eList"></dl><div id="eBar"></div>
   <div class="dact" id="eAct"></div>
  </section>
@@ -501,7 +502,8 @@ function show(){
  document.querySelectorAll('nav a').forEach(a=>a.dataset.v===tab?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  if(v==='neu'&&!S.editId&&!$('iKw').value)resetForm();
  ls.set('view',v==='eintrag'?'einsaetze':v);
- if(v==='eintrag')$('v-eintrag').scrollIntoView({block:'start'});
+ document.body.classList.toggle('detail',v==='eintrag');
+ if(v==='eintrag')scrollTo(0,0);
  else if(v==='einsaetze'&&prev==='eintrag'&&S.listY!=null)scrollTo(0,S.listY);
 }
 function go(v){if(location.hash==='#'+v)show();else location.hash=v}
